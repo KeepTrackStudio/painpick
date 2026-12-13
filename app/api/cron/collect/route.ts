@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 const SEARCH_QUERIES = [
   'site:clien.net "프로그램 없나요" OR "사이트 없나요" OR "자동화"',
   'site:ppomppu.co.kr "노가다" OR "불편하네요" OR "엑셀"',
@@ -14,13 +9,17 @@ const SEARCH_QUERIES = [
 ];
 
 export async function GET(request: Request) {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+
   const authHeader = request.headers.get('authorization');
   if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return new NextResponse('Unauthorized', { status: 401 });
   }
 
   try {
-    // 1. 4개 쿼리를 동시에 검색해서 풍부한 결과 확보 (기간: 최근 1년 qdr:y)
     const searchPromises = SEARCH_QUERIES.map((q) =>
       fetch('https://google.serper.dev/search', {
         method: 'POST',
@@ -52,7 +51,6 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: '검색 API 응답이 비어있습니다.', raw: searchResponses });
     }
 
-    // 2. Gemini 3.5 Flash-Lite에게 분류 요청
     const prompt = `
 다음은 한국 웹사이트에서 수집한 검색 결과 목록이다.
 광고글이나 단순 잡담은 제외하고, '웹사이트나 소프트웨어 툴, 서비스로 해결할 수 있는 사람들의 실질적인 불편함(Pain Point)'을 최소 5개 이상 골라 JSON 배열로 반환해라.
@@ -87,7 +85,6 @@ ${JSON.stringify(allResults)}
 
     const aiData = await aiRes.json();
 
-    // 만약 Gemini API 키 오류 등이 발생하면 화면에 원인 출력
     if (!aiData.candidates) {
       return NextResponse.json({ error: 'Gemini 응답 오류', detail: aiData }, { status: 500 });
     }
