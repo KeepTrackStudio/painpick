@@ -22,11 +22,14 @@ const SEARCH_QUERIES = [
   '돈 주고라도 쓰고 싶은 앱 프로그램 없나요',
 ];
 
+// 현재 정상 작동하는 최신 모델 라인업 (트래픽 몰림 시 순차 폴백)
 const GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
+  'gemini-3-flash-preview',
   'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
 ];
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function GET(request: Request) {
   const supabase = createClient(
@@ -153,6 +156,8 @@ ${JSON.stringify(allResults)}
         break;
       }
       lastErrorMsg = data.error?.message || '응답 없음';
+      // 트래픽 몰림 시 1.2초 대기 후 다음 모델로 재시도
+      await sleep(1200);
     }
 
     if (!aiData || !aiData.candidates) {
@@ -165,7 +170,6 @@ ${JSON.stringify(allResults)}
     const rawText = aiData.candidates[0]?.content?.parts?.[0]?.text || '[]';
     const parsedItems = JSON.parse(rawText);
 
-    // source_url 기준 중복 제거 (ON CONFLICT 중복 수정 에러 완벽 방지)
     const uniqueMap = new Map<string, any>();
     for (const item of parsedItems) {
       const cleanUrl = String(item.source_url || '').trim();
