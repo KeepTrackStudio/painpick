@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-export const dynamic = 'force-dynamic';
 
 const SEARCH_QUERIES = [
   'site:clien.net "프로그램 없나요" OR "사이트 없나요" OR "자동화"',
