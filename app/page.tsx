@@ -35,6 +35,7 @@ export default function Home() {
   const [items, setItems] = useState<PainPoint[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
+  const [onlyPaidIntent, setOnlyPaidIntent] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
@@ -102,6 +103,12 @@ export default function Home() {
     }
   };
 
+  // 유료의향 아이템 전체 개수 계산
+  const paidIntentTotalCount = useMemo(
+    () => items.filter((item) => item.problem_summary.includes('유료의향')).length,
+    [items]
+  );
+
   // 전체 키워드 점유율 집계 (원그래프용)
   const keywordStats = useMemo(() => {
     const map = new Map<string, number>();
@@ -125,7 +132,9 @@ export default function Home() {
   const filteredItems = items.filter((item) => {
     const raw = (item.keyword || '기타').trim();
     const normalizedKeyword = raw.length > 15 ? item.category || '기타' : raw;
+    const isPaid = item.problem_summary.includes('유료의향');
 
+    const matchPaid = !onlyPaidIntent || isPaid;
     const matchCategory =
       selectedCategory === '전체' || item.category === selectedCategory;
     const matchKeyword =
@@ -139,7 +148,7 @@ export default function Home() {
       item.source_title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       normalizedKeyword.toLowerCase().includes(searchQuery.toLowerCase());
 
-    return matchCategory && matchKeyword && matchSearch;
+    return matchPaid && matchCategory && matchKeyword && matchSearch;
   });
 
   // SVG 도넛 차트 계산
@@ -298,9 +307,9 @@ export default function Home() {
 
         {/* 우측 메인 콘텐츠 영역 */}
         <main className="min-w-0 flex-1">
-          {/* 검색창 & 카테고리 필터 */}
+          {/* 검색창 & 카테고리 + 유료의향 필터 바 */}
           <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
@@ -314,6 +323,30 @@ export default function Home() {
                   {cat}
                 </button>
               ))}
+
+              {/* 구분선 */}
+              <span className="mx-1 hidden h-4 w-px bg-slate-800 sm:inline-block" />
+
+              {/* 💰 유료의향만 보기 전용 토글 탭 */}
+              <button
+                onClick={() => setOnlyPaidIntent((prev) => !prev)}
+                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  onlyPaidIntent
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25'
+                    : 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                }`}
+              >
+                <span>💰 유료의향만 보기</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                    onlyPaidIntent
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-amber-500/20 text-amber-300'
+                  }`}
+                >
+                  {paidIntentTotalCount}
+                </span>
+              </button>
             </div>
 
             <input
@@ -330,17 +363,30 @@ export default function Home() {
             <div>
               총 <span className="font-bold text-indigo-400">{filteredItems.length}</span>개의 페인 포인트가 발견되었습니다.
             </div>
-            {selectedKeyword && (
-              <div className="flex items-center gap-2 rounded-lg bg-indigo-500/10 px-3 py-1 text-xs text-indigo-300">
-                <span>선택된 토픽: #{selectedKeyword}</span>
-                <button
-                  onClick={() => setSelectedKeyword(null)}
-                  className="font-bold text-indigo-400 hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {onlyPaidIntent && (
+                <div className="flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+                  <span>💰 유료의향 필터 적용중</span>
+                  <button
+                    onClick={() => setOnlyPaidIntent(false)}
+                    className="font-bold text-amber-400 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+              {selectedKeyword && (
+                <div className="flex items-center gap-2 rounded-lg bg-indigo-500/10 px-3 py-1 text-xs text-indigo-300">
+                  <span>선택된 토픽: #{selectedKeyword}</span>
+                  <button
+                    onClick={() => setSelectedKeyword(null)}
+                    className="font-bold text-indigo-400 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* 카드 리스트 */}
@@ -350,7 +396,7 @@ export default function Home() {
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 py-20 text-center">
               <p className="text-slate-400">조건에 맞는 페인 포인트가 없습니다.</p>
               <p className="mt-1 text-xs text-slate-500">
-                좌측 토픽 필터를 해제하거나 &apos;+ 지금 새로 수집하기&apos;를 눌러보세요.
+                필터를 해제하거나 &apos;+ 지금 새로 수집하기&apos;를 눌러보세요.
               </p>
             </div>
           ) : (
@@ -364,7 +410,11 @@ export default function Home() {
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-5 transition hover:border-indigo-500/50 hover:bg-slate-900"
+                    className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
+                      isPaidIntent
+                        ? 'border-amber-500/30 bg-slate-900/80 hover:border-amber-400/60 hover:bg-slate-900'
+                        : 'border-slate-800 bg-slate-900/70 hover:border-indigo-500/50 hover:bg-slate-900'
+                    }`}
                   >
                     <div>
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
