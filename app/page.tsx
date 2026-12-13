@@ -38,6 +38,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const fetchPainPoints = async () => {
     setLoading(true);
@@ -74,11 +75,37 @@ export default function Home() {
     }
   };
 
-  // 1. 전체 키워드 점유율 집계 (원그래프용)
+  // AI MVP 개요서 프롬프트 생성 및 클립보드 복사
+  const handleCopyPrompt = async (item: PainPoint) => {
+    const cleanProblem = item.problem_summary.replace('[💰유료의향] ', '');
+    const promptText = `당신은 시니어 풀스택 프로덕트 빌더입니다. 아래 한국 시장의 실제 사용자 페인포인트를 해결하는 마이크로 SaaS / 웹 툴 MVP 개요서(PRD)와 초기 구현 코드를 작성해 주세요.
+
+[1. 타겟 및 핵심 문제 (Pain Point)]
+- 카테고리: ${item.category} (${item.keyword || '일반'})
+- 핵심 불편함: ${cleanProblem}
+- 참고 원문 제목: ${item.source_title}
+
+[2. 제안된 솔루션 방향]
+- ${item.tool_idea}
+
+[3. 요청 사항]
+1) 핵심 기능 3가지로 압축된 초간단 MVP 기획 개요서 (타겟 페르소나, 핵심 유저 플로우, 수익화 모델 포함)
+2) Next.js (App Router) + Tailwind CSS 기반의 메인 UI 및 핵심 로직 프로토타입 코드
+3) 초기 유저 50명을 모으기 위한 한국 커뮤니티 런칭 전략 한 줄 요약`;
+
+    try {
+      await navigator.clipboard.writeText(promptText);
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      alert('클립보드 복사에 실패했습니다.');
+    }
+  };
+
+  // 전체 키워드 점유율 집계 (원그래프용)
   const keywordStats = useMemo(() => {
     const map = new Map<string, number>();
     items.forEach((item) => {
-      // 기존 긴 쿼리 문자열이 남아있을 경우 깔끔하게 정제
       const raw = (item.keyword || '기타').trim();
       const label = raw.length > 15 ? item.category || '기타' : raw;
       map.set(label, (map.get(label) || 0) + 1);
@@ -88,27 +115,10 @@ export default function Home() {
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
 
-    // 상위 6개 + 나머지는 '기타 토픽'으로 묶기
     if (sorted.length <= 6) return sorted;
     const top6 = sorted.slice(0, 6);
     const restCount = sorted.slice(6).reduce((acc, cur) => acc + cur.count, 0);
     return [...top6, { name: '기타 토픽', count: restCount }];
-  }, [items]);
-
-  // 2. 날짜별 수집/발굴 추이 집계 (선그래프용 - 최근 7일치 날짜 그룹)
-  const dailyStats = useMemo(() => {
-    const map = new Map<string, number>();
-    items.forEach((item) => {
-      const d = new Date(item.created_at);
-      const label = `${d.getMonth() + 1}/${d.getDate()}`;
-      map.set(label, (map.get(label) || 0) + 1);
-    });
-
-    // 오래된 날짜 -> 최신 날짜 순 정렬 후 최근 7개 포인트만 표시
-    return Array.from(map.entries())
-      .map(([date, count]) => ({ date, count }))
-      .reverse()
-      .slice(-7);
   }, [items]);
 
   // 필터링된 카드 목록
@@ -138,41 +148,24 @@ export default function Home() {
   const circumference = 2 * Math.PI * radius;
   let cumulativePercent = 0;
 
-  // SVG 선그래프 좌표 계산
-  const maxDaily = Math.max(...dailyStats.map((d) => d.count), 1);
-  const svgW = 240;
-  const svgH = 90;
-  const padX = 16;
-  const padY = 14;
-  const linePoints = dailyStats.map((d, idx) => {
-    const x =
-      dailyStats.length === 1
-        ? svgW / 2
-        : padX + (idx / (dailyStats.length - 1)) * (svgW - padX * 2);
-    const y = svgH - padY - (d.count / maxDaily) * (svgH - padY * 2);
-    return { ...d, x, y };
-  });
-  const polylineStr = linePoints.map((p) => `${p.x},${p.y}`).join(' ');
-  const areaStr =
-    linePoints.length > 0
-      ? `${linePoints[0].x},${svgH - padY} ${polylineStr} ${
-          linePoints[linePoints.length - 1].x
-        },${svgH - padY}`
-      : '';
-
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {/* 상단 헤더 */}
       <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/30">
               P
             </span>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-white">
-                PainPick <span className="text-xs font-medium text-indigo-400">KR</span>
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-white">
+                  PainPick <span className="text-xs font-medium text-indigo-400">KR</span>
+                </h1>
+                <span className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                  by <strong className="text-indigo-400">KeepTrackStudio</strong>
+                </span>
+              </div>
               <p className="text-xs text-slate-400">
                 한국 커뮤니티에서 발굴한 실시간 1인 개발 아이템
               </p>
@@ -193,7 +186,7 @@ export default function Home() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 lg:flex-row lg:items-start">
         {/* 좌측 수요 분석 사이드바 */}
         <aside className="w-full shrink-0 space-y-5 lg:sticky lg:top-24 lg:w-80">
-          {/* 1. 키워드별 수요 비중 (원그래프) */}
+          {/* 키워드별 수요 비중 (원그래프) */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-100">
@@ -289,90 +282,17 @@ export default function Home() {
             )}
           </div>
 
-          {/* 2. 날짜별 데이터 발굴 추이 (선그래프) */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-100">
-                📈 날짜별 페인포인트 추이
-              </h2>
-              <span className="text-[11px] text-slate-400">최근 일자</span>
+          {/* KeepTrackStudio 제공 배지 카드 */}
+          <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
+            <div className="text-[11px] font-medium text-slate-400">
+              Built &amp; Maintained by
             </div>
-
-            {dailyStats.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-500">
-                추이 데이터 없음
-              </div>
-            ) : (
-              <div>
-                <svg
-                  viewBox={`0 0 ${svgW} ${svgH}`}
-                  className="w-full overflow-visible"
-                >
-                  <defs>
-                    <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* 가이드 라인 */}
-                  <line
-                    x1={padX}
-                    y1={svgH - padY}
-                    x2={svgW - padX}
-                    y2={svgH - padY}
-                    stroke="#1e293b"
-                    strokeWidth="1"
-                  />
-
-                  {/* 영역 채우기 */}
-                  {linePoints.length > 1 && (
-                    <polygon points={areaStr} fill="url(#lineGrad)" />
-                  )}
-
-                  {/* 추이 선 */}
-                  {linePoints.length > 1 && (
-                    <polyline
-                      fill="none"
-                      stroke="#818cf8"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={polylineStr}
-                    />
-                  )}
-
-                  {/* 데이터 포인트 점 & 수치 */}
-                  {linePoints.map((pt) => (
-                    <g key={pt.date}>
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="3.5"
-                        fill="#6366f1"
-                        stroke="#e0e7ff"
-                        strokeWidth="1.5"
-                      />
-                      <text
-                        x={pt.x}
-                        y={pt.y - 7}
-                        textAnchor="middle"
-                        className="fill-slate-300 text-[9px] font-semibold"
-                      >
-                        {pt.count}
-                      </text>
-                    </g>
-                  ))}
-                </svg>
-
-                {/* X축 날짜 라벨 */}
-                <div className="mt-1 flex justify-between px-2 text-[10px] text-slate-400">
-                  {dailyStats.map((d) => (
-                    <span key={d.date}>{d.date}</span>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="mt-0.5 text-sm font-bold tracking-wide text-indigo-400">
+              KeepTrackStudio 제공
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+              카드의 <span className="text-slate-200">AI 개요서 프롬프트</span>를 복사해 Cursor·Claude에 붙여넣으면 바로 MVP 개발을 시작할 수 있습니다.
+            </p>
           </div>
         </aside>
 
@@ -439,6 +359,7 @@ export default function Home() {
                 const rawTag = (item.keyword || '').trim();
                 const displayTag = rawTag && rawTag.length <= 15 ? rawTag : null;
                 const isPaidIntent = item.problem_summary.includes('유료의향');
+                const isCopied = copiedId === item.id;
 
                 return (
                   <div
@@ -486,13 +407,26 @@ export default function Home() {
                       </div>
                     </div>
 
-                    {/* 원문 출처 링크 */}
-                    <div className="border-t border-slate-800/80 pt-3">
+                    {/* 하단 액션 영역: AI 프롬프트 복사 버튼 + 원문 링크 */}
+                    <div className="space-y-3 border-t border-slate-800/80 pt-3">
+                      <button
+                        onClick={() => handleCopyPrompt(item)}
+                        className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          isCopied
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-indigo-600/15 text-indigo-300 hover:bg-indigo-600 hover:text-white'
+                        }`}
+                      >
+                        {isCopied
+                          ? '✅ AI MVP 개요서 프롬프트 복사 완료!'
+                          : '📋 AI 개발 개요서 프롬프트 복사'}
+                      </button>
+
                       <a
                         href={item.source_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="line-clamp-1 text-xs text-slate-400 transition hover:text-indigo-400"
+                        className="line-clamp-1 block text-xs text-slate-400 transition hover:text-indigo-400"
                         title={item.source_title}
                       >
                         🔗 원문: {item.source_title}

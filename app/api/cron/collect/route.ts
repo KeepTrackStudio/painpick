@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-// Serper 무료 계정 100% 통과 + 다양한 한국 니치 시장 커버 (18개 풀)
 const SEARCH_QUERIES = [
   '스마트스토어 프로그램 없나요 자동화',
   '쿠팡 셀러 엑셀 노가다 프로그램 추천',
@@ -35,7 +34,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    // 18개 풀에서 랜덤 10개 쿼리 * 20개 = 한 번에 200개 검색 결과 스캔
     const selectedQueries = [...SEARCH_QUERIES]
       .sort(() => Math.random() - 0.5)
       .slice(0, 10);
@@ -66,7 +64,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // URL 기준 중복 제거 후 최대 150개까지 추려서 AI에 전달
     const seenUrls = new Set<string>();
     const allResults = searchResponses
       .flatMap((res) => res.organic || [])
@@ -91,14 +88,14 @@ export async function GET(request: Request) {
 
     const prompt = `
 당신은 1인 개발자(Indie Hacker)를 위한 마이크로 SaaS 기회 발굴 및 수요 분석 전문가다.
-다음 한국 커뮤니티 검색 결과(${allResults.length}건)에서 단순 뉴스·기업 홍보·정치/잡담만 걸러내고, '1인 개발자가 웹앱·크롬 확장프로그램·자동화 툴로 해결할 수 있는 실질적인 불편함이나 툴 탐색 니즈(Pain Point)'를 **최소 20개 이상, 최대 35개까지** 빠짐없이 최대한 많이 추출하여 JSON 배열로 반환해라. (8개만 뽑고 멈추지 말고 기준에 부합하는 건 전부 뽑을 것!)
+다음 한국 커뮤니티 검색 결과(${allResults.length}건)에서 단순 뉴스·기업 홍보·정치/잡담만 걸러내고, '1인 개발자가 웹앱·크롬 확장프로그램·자동화 툴로 해결할 수 있는 실질적인 불편함이나 툴 탐색 니즈(Pain Point)'를 **최소 20개 이상, 최대 35개까지** 빠짐없이 최대한 많이 추출하여 JSON 배열로 반환해라.
 
 [입력 데이터]
 ${JSON.stringify(allResults)}
 
 [추출 및 분류 규칙]
 1. "프로그램 추천", "사이트 없나요", "자동화", "노가다", "엑셀", "불편하다", "유료라도" 등 소프트웨어나 웹 서비스로 해결 가능한 모든 질문과 불편 사례를 폭넓게 채택할 것.
-2. keyword 필드에는 좌측 수요 분석 차트에서 그룹핑할 수 있도록 아래 표준 토픽 중 가장 잘 어울리는 1개를 정확히 넣을 것:
+2. keyword 필드에는 아래 표준 토픽 중 가장 잘 어울리는 1개를 정확히 넣을 것:
    - "스마트스토어/셀러"
    - "엑셀/정산 자동화"
    - "배민/자영업"
@@ -112,13 +109,13 @@ ${JSON.stringify(allResults)}
 4. tool_idea는 구체적인 구현 형태(웹 툴, 크롬 확장프로그램, 봇 등)와 예상 수익화 포인트를 포함해 바로 MVP로 만들 수 있게 제안할 것.
 5. source_url은 입력 데이터의 link 값을 절대 수정하거나 자르지 말고 원본 그대로 유지할 것.
 
-[출력 JSON 형식 - 반드시 순수 JSON 배열만 출력할 것]
+[출력 JSON 형식 - 반드시 아래 6개 키만 포함된 순수 JSON 배열만 출력할 것]
 [
   {
     "category": "자영업 | 직장인 | 학생 | 쇼핑 | 개발 | 기타 중 택1",
-    "keyword": "표준 토픽 키워드 (예: 스마트스토어/셀러)",
-    "problem_summary": "타겟과 불편함을 한 줄로 명확하게 요약",
-    "tool_idea": "구체적인 웹/확장프로그램 MVP 아이디어 및 수익화 방안",
+    "keyword": "표준 토픽 키워드",
+    "problem_summary": "타겟과 불편함 요약",
+    "tool_idea": "구체적인 MVP 아이디어 및 수익화 방안",
     "source_title": "원문 제목",
     "source_url": "원문 링크"
   }
@@ -152,17 +149,29 @@ ${JSON.stringify(allResults)}
     const rawText = aiData.candidates[0]?.content?.parts?.[0]?.text || '[]';
     const parsedItems = JSON.parse(rawText);
 
-    if (parsedItems.length > 0) {
+    // DB 스키마에 존재하는 6개 컬럼만 엄격하게 추출 (snippet 등 불필요한 키 완벽 차단)
+    const sanitizedItems = parsedItems
+      .filter((item: any) => item.source_url && item.problem_summary)
+      .map((item: any) => ({
+        category: String(item.category || '기타'),
+        keyword: String(item.keyword || '업무 생산성'),
+        problem_summary: String(item.problem_summary),
+        tool_idea: String(item.tool_idea || ''),
+        source_title: String(item.source_title || '원문 보기'),
+        source_url: String(item.source_url),
+      }));
+
+    if (sanitizedItems.length > 0) {
       const { error } = await supabase
         .from('pain_points')
-        .upsert(parsedItems, { onConflict: 'source_url' });
+        .upsert(sanitizedItems, { onConflict: 'source_url' });
       if (error) throw error;
     }
 
     return NextResponse.json({
       success: true,
       searched_count: allResults.length,
-      inserted: parsedItems.length,
+      inserted: sanitizedItems.length,
     });
   } catch (error: any) {
     console.error(error);
