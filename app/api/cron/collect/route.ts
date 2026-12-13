@@ -22,6 +22,13 @@ const SEARCH_QUERIES = [
   '돈 주고라도 쓰고 싶은 앱 프로그램 없나요',
 ];
 
+// 트래픽 몰림(503) 시 자동으로 다음 모델로 넘어가는 폴백 리스트
+const GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+];
+
 export async function GET(request: Request) {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -122,26 +129,37 @@ ${JSON.stringify(allResults)}
 ]
 `;
 
-    const aiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            maxOutputTokens: 8192,
-          },
-        }),
+    let aiData: any = null;
+    let lastErrorMsg = '';
+
+    // 모델 리스트를 순회하며 성공할 때까지 자동 폴백 호출
+    for (const model of GEMINI_MODELS) {
+      const aiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              maxOutputTokens: 8192,
+            },
+          }),
+        }
+      );
+
+      const data = await aiRes.json();
+      if (data.candidates && data.candidates.length > 0) {
+        aiData = data;
+        break;
       }
-    );
+      lastErrorMsg = data.error?.message || '응답 없음';
+    }
 
-    const aiData = await aiRes.json();
-
-    if (!aiData.candidates) {
+    if (!aiData || !aiData.candidates) {
       return NextResponse.json(
-        { error: `Gemini 오류: ${aiData.error?.message || '응답 없음'}` },
+        { error: `Gemini 오류: ${lastErrorMsg}` },
         { status: 500 }
       );
     }
@@ -149,7 +167,6 @@ ${JSON.stringify(allResults)}
     const rawText = aiData.candidates[0]?.content?.parts?.[0]?.text || '[]';
     const parsedItems = JSON.parse(rawText);
 
-    // DB 스키마에 존재하는 6개 컬럼만 엄격하게 추출 (snippet 등 불필요한 키 완벽 차단)
     const sanitizedItems = parsedItems
       .filter((item: any) => item.source_url && item.problem_summary)
       .map((item: any) => ({
