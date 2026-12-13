@@ -22,7 +22,6 @@ const SEARCH_QUERIES = [
   '돈 주고라도 쓰고 싶은 앱 프로그램 없나요',
 ];
 
-// 트래픽 몰림(503) 시 자동으로 다음 모델로 넘어가는 폴백 리스트
 const GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-2.5-flash',
@@ -114,7 +113,7 @@ ${JSON.stringify(allResults)}
    - "업무 생산성"
 3. problem_summary는 타겟과 겪는 고통이 한눈에 드러나게 한 줄로 명확히 작성할 것. (유료 결제 의향이 보이면 문장 앞에 "[💰유료의향] "을 붙일 것)
 4. tool_idea는 구체적인 구현 형태(웹 툴, 크롬 확장프로그램, 봇 등)와 예상 수익화 포인트를 포함해 바로 MVP로 만들 수 있게 제안할 것.
-5. source_url은 입력 데이터의 link 값을 절대 수정하거나 자르지 말고 원본 그대로 유지할 것.
+5. source_url은 입력 데이터의 link 값을 절대 수정하거나 자르지 말고 원본 그대로 유지할 것. (중복된 source_url은 한 번만 출력할 것)
 
 [출력 JSON 형식 - 반드시 아래 6개 키만 포함된 순수 JSON 배열만 출력할 것]
 [
@@ -132,7 +131,6 @@ ${JSON.stringify(allResults)}
     let aiData: any = null;
     let lastErrorMsg = '';
 
-    // 모델 리스트를 순회하며 성공할 때까지 자동 폴백 호출
     for (const model of GEMINI_MODELS) {
       const aiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
@@ -167,16 +165,23 @@ ${JSON.stringify(allResults)}
     const rawText = aiData.candidates[0]?.content?.parts?.[0]?.text || '[]';
     const parsedItems = JSON.parse(rawText);
 
-    const sanitizedItems = parsedItems
-      .filter((item: any) => item.source_url && item.problem_summary)
-      .map((item: any) => ({
+    // source_url 기준 중복 제거 (ON CONFLICT 중복 수정 에러 완벽 방지)
+    const uniqueMap = new Map<string, any>();
+    for (const item of parsedItems) {
+      const cleanUrl = String(item.source_url || '').trim();
+      if (!cleanUrl || !item.problem_summary || uniqueMap.has(cleanUrl)) continue;
+
+      uniqueMap.set(cleanUrl, {
         category: String(item.category || '기타'),
         keyword: String(item.keyword || '업무 생산성'),
         problem_summary: String(item.problem_summary),
         tool_idea: String(item.tool_idea || ''),
         source_title: String(item.source_title || '원문 보기'),
-        source_url: String(item.source_url),
-      }));
+        source_url: cleanUrl,
+      });
+    }
+
+    const sanitizedItems = Array.from(uniqueMap.values());
 
     if (sanitizedItems.length > 0) {
       const { error } = await supabase
