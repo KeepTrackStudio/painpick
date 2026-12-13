@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-// Serper 무료 계정에서도 100% 허용되는 순수 자연어 검색어 (site:, OR, 따옴표, 괄호 제거)
+// Serper 무료 계정 100% 통과 + 다양한 한국 니치 시장 커버 (18개 풀)
 const SEARCH_QUERIES = [
   '스마트스토어 프로그램 없나요 자동화',
   '쿠팡 셀러 엑셀 노가다 프로그램 추천',
@@ -15,6 +15,12 @@ const SEARCH_QUERIES = [
   '엑셀 정리 자동으로 해주는 사이트 없나요',
   '클리앙 프로그램 없나요 자동화',
   '뽐뿌 노가다 엑셀 프로그램 추천',
+  '부동산 매물 분석 계산기 사이트 없나요',
+  '세금계산서 부가세 정리 엑셀 프로그램 추천',
+  '인스타 스레드 예약 업로드 툴 없나요',
+  '취준생 공고 알림 포트폴리오 사이트 없나요',
+  '개발자 사이드프로젝트 아이디어 불편한점',
+  '돈 주고라도 쓰고 싶은 앱 프로그램 없나요',
 ];
 
 export async function GET(request: Request) {
@@ -29,10 +35,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    // 랜덤 5개 쿼리 * 20개 = 최대 100개 검색 결과 스캔
+    // 18개 풀에서 랜덤 10개 쿼리 * 20개 = 한 번에 200개 검색 결과 스캔
     const selectedQueries = [...SEARCH_QUERIES]
       .sort(() => Math.random() - 0.5)
-      .slice(0, 5);
+      .slice(0, 10);
 
     const searchPromises = selectedQueries.map((q) =>
       fetch('https://google.serper.dev/search', {
@@ -52,7 +58,6 @@ export async function GET(request: Request) {
 
     const searchResponses = await Promise.all(searchPromises);
 
-    // Serper API 자체 에러 체크
     const serperError = searchResponses.find((res) => res.message && !res.organic);
     if (serperError) {
       return NextResponse.json(
@@ -61,13 +66,21 @@ export async function GET(request: Request) {
       );
     }
 
-    const allResults = searchResponses.flatMap((res) =>
-      (res.organic || []).map((r: any) => ({
+    // URL 기준 중복 제거 후 최대 150개까지 추려서 AI에 전달
+    const seenUrls = new Set<string>();
+    const allResults = searchResponses
+      .flatMap((res) => res.organic || [])
+      .filter((r: any) => {
+        if (!r.link || seenUrls.has(r.link)) return false;
+        seenUrls.add(r.link);
+        return true;
+      })
+      .map((r: any) => ({
         title: r.title,
         snippet: r.snippet,
         link: r.link,
       }))
-    );
+      .slice(0, 150);
 
     if (allResults.length === 0) {
       return NextResponse.json(
@@ -78,13 +91,13 @@ export async function GET(request: Request) {
 
     const prompt = `
 당신은 1인 개발자(Indie Hacker)를 위한 마이크로 SaaS 기회 발굴 및 수요 분석 전문가다.
-다음 한국 커뮤니티 검색 결과(${allResults.length}건)에서 단순 뉴스·기업 홍보·정치/잡담·오프라인 불만은 철저히 걸러내고, '1인 개발자가 1~2주 안에 웹앱·크롬 확장프로그램·자동화 툴로 만들어 수익화할 수 있는 실질적인 불편함(Pain Point)'을 최대한 많이(최소 8개~최대 20개) 엄선하여 JSON 배열로 반환해라.
+다음 한국 커뮤니티 검색 결과(${allResults.length}건)에서 단순 뉴스·기업 홍보·정치/잡담만 걸러내고, '1인 개발자가 웹앱·크롬 확장프로그램·자동화 툴로 해결할 수 있는 실질적인 불편함이나 툴 탐색 니즈(Pain Point)'를 **최소 20개 이상, 최대 35개까지** 빠짐없이 최대한 많이 추출하여 JSON 배열로 반환해라. (8개만 뽑고 멈추지 말고 기준에 부합하는 건 전부 뽑을 것!)
 
 [입력 데이터]
 ${JSON.stringify(allResults)}
 
 [추출 및 분류 규칙]
-1. 반복 업무나 불편을 소프트웨어로 해결하려는 구체적 니즈가 있는 항목만 고를 것. ("유료라도", "돈 주고라도", "노가다", "엑셀" 등이 언급된 항목 우선 채택)
+1. "프로그램 추천", "사이트 없나요", "자동화", "노가다", "엑셀", "불편하다", "유료라도" 등 소프트웨어나 웹 서비스로 해결 가능한 모든 질문과 불편 사례를 폭넓게 채택할 것.
 2. keyword 필드에는 좌측 수요 분석 차트에서 그룹핑할 수 있도록 아래 표준 토픽 중 가장 잘 어울리는 1개를 정확히 넣을 것:
    - "스마트스토어/셀러"
    - "엑셀/정산 자동화"
@@ -119,7 +132,10 @@ ${JSON.stringify(allResults)}
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 8192,
+          },
         }),
       }
     );
