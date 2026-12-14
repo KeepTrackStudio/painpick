@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/utils/supabase';
 
-// 💡 본인의 카카오페이 송금 링크 또는 계좌 안내 문구로 수정하세요
+// 💡 본인의 토스뱅크 계좌번호와 예금주명으로 수정하세요!
 const PAYMENT_INFO = {
   priceText: '월 4,900원',
   periodText: '30일 이용권 (자동결제 없음)',
-  kakaoPayUrl: '', // 카카오페이 송금 링크가 있다면 여기에 URL 입력 (없으면 빈칸 유지)
-  bankInfo: '입금 계좌 및 카카오페이 안내 (신청 후 입금자명을 남겨주세요)',
+  bankName: '토스뱅크',
+  accountNumber: '1000-0000-0000', // ◀ 여기에 실제 토스뱅크 계좌번호 입력
+  accountHolder: '홍길동',          // ◀ 여기에 예금주 성함 입력
 };
 
 interface PricingModalProps {
@@ -31,8 +32,21 @@ export default function PricingModal({
 }: PricingModalProps) {
   const [depositorName, setDepositorName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleCopyAccount = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        `${PAYMENT_INFO.bankName} ${PAYMENT_INFO.accountNumber}`
+      );
+      setCopiedAccount(true);
+      setTimeout(() => setCopiedAccount(false), 2000);
+    } catch {
+      alert('계좌번호 복사에 실패했습니다.');
+    }
+  };
 
   const handleRequestUpgrade = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +79,7 @@ export default function PricingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+      <div className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
         {/* 헤더 */}
         <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
           <div>
@@ -157,26 +171,40 @@ export default function PricingModal({
                   👑 현재 Pro 멤버십 이용 중입니다
                 </div>
               ) : currentPlan === 'pending' ? (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-center text-xs font-semibold text-amber-300">
-                  ⏳ 입금 확인 및 승인 대기 중입니다
+                <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/15 p-3 text-center text-xs text-amber-200">
+                  <div className="font-bold text-amber-300">
+                    ⏳ 입금 확인 및 승인 대기 중입니다
+                  </div>
+                  <div className="text-[11px] text-slate-300">
+                    {PAYMENT_INFO.bankName} {PAYMENT_INFO.accountNumber} ({PAYMENT_INFO.accountHolder})
+                  </div>
                 </div>
               ) : (
-                <form onSubmit={handleRequestUpgrade} className="space-y-2">
-                  <div className="rounded-lg border border-slate-700/80 bg-slate-950/80 p-2.5 text-[11px] text-slate-300">
-                    <div className="font-semibold text-amber-300">
-                      💳 송금 안내
-                    </div>
-                    <p className="mt-0.5 text-slate-400">{PAYMENT_INFO.bankInfo}</p>
-                    {PAYMENT_INFO.kakaoPayUrl && (
-                      <a
-                        href={PAYMENT_INFO.kakaoPayUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1.5 inline-block rounded bg-yellow-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-yellow-300"
+                <form onSubmit={handleRequestUpgrade} className="space-y-2.5">
+                  {/* 토스뱅크 계좌번호 + 원클릭 복사 박스 */}
+                  <div className="rounded-xl border border-amber-500/30 bg-slate-950/90 p-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-amber-300">
+                        💳 무통장 입금 안내 ({PAYMENT_INFO.priceText})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyAccount}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition ${
+                          copiedAccount
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                        }`}
                       >
-                        카카오페이로 바로 송금하기 ↗
-                      </a>
-                    )}
+                        {copiedAccount ? '✓ 복사됨' : '📋 계좌복사'}
+                      </button>
+                    </div>
+                    <div className="mt-1.5 font-mono text-sm font-extrabold tracking-tight text-white">
+                      {PAYMENT_INFO.bankName} {PAYMENT_INFO.accountNumber}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">
+                      예금주: <strong className="text-slate-200">{PAYMENT_INFO.accountHolder}</strong> · 입금 후 아래에 입금자명을 적어주세요
+                    </div>
                   </div>
 
                   <input
