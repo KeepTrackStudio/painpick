@@ -12,6 +12,10 @@ import {
   clusterPainPoints,
 } from '@/utils/clustering';
 import { trackAdClick } from '@/utils/tracking';
+import {
+  FREE_TRIAL_LIMIT,
+  generatePromptWithQuota,
+} from '@/utils/promptGenerator';
 import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
 import PainPointCard from '@/components/PainPointCard';
 import NewsletterBox from '@/components/NewsletterBox';
@@ -201,31 +205,28 @@ export default function Home() {
   };
 
   const handleCopyPrompt = async (item: PainPoint | ClusteredPainPoint) => {
-    const cleanProblem = item.problem_summary.replace('[💰유료의향] ', '');
-    const clusterNote =
-      'clusterCount' in item && item.clusterCount > 1
-        ? `\n- 검증된 반복 수요: 동일/유사 불만 ${item.clusterCount}건 동시 포착됨`
-        : '';
+    const result = generatePromptWithQuota(item, userPlan);
 
-    const promptText = `당신은 시니어 풀스택 프로덕트 빌더입니다. 아래 한국 시장의 실제 사용자 페인포인트를 해결하는 마이크로 SaaS / 웹 툴 MVP 개요서(PRD)와 초기 구현 코드를 작성해 주세요.
-
-[1. 타겟 및 핵심 문제 (Pain Point)]
-- 카테고리: ${item.category} (${item.keyword || '일반'})
-- 핵심 불편함: ${cleanProblem}${clusterNote}
-- 참고 원문 제목: ${item.source_title}
-
-[2. 제안된 솔루션 방향]
-- ${item.tool_idea}
-
-[3. 요청 사항]
-1) 핵심 기능 3가지로 압축된 초간단 MVP 기획 개요서 (타겟 페르소나, 핵심 유저 플로우, 수익화 모델 포함)
-2) Next.js (App Router) + Tailwind CSS 기반의 메인 UI 및 핵심 로직 프로토타입 코드
-3) 초기 유저 50명을 모으기 위한 한국 커뮤니티 런칭 전략 한 줄 요약`;
+    if (result.status === 'locked') {
+      alert(
+        `무료 PRO 프롬프트 체험(${FREE_TRIAL_LIMIT}회)을 모두 사용하셨습니다.\nPRO 멤버십으로 업그레이드하고 풀스펙 PRD·코드 프롬프트를 무제한으로 받아보세요!`
+      );
+      setIsPricingOpen(true);
+      return;
+    }
 
     try {
-      await navigator.clipboard.writeText(promptText);
+      await navigator.clipboard.writeText(result.promptText);
       setCopiedId(item.id);
       setTimeout(() => setCopiedId(null), 2000);
+
+      if (userPlan !== 'pro') {
+        const msg =
+          result.remainingFree > 0
+            ? `✅ PRO 풀스펙 프롬프트가 복사되었습니다! (남은 무료 체험: ${result.remainingFree}회)`
+            : `✅ 마지막 무료 PRO 프롬프트가 복사되었습니다! 다음부터는 PRO 플랜이 필요합니다.`;
+        alert(msg);
+      }
     } catch {
       alert('클립보드 복사에 실패했습니다.');
     }

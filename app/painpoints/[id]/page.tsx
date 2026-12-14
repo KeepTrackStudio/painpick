@@ -8,6 +8,12 @@ import { ClusteredPainPoint, PainPoint } from '@/types/painpoint';
 import { clusterPainPoints } from '@/utils/clustering';
 import { AFFILIATE_ADS } from '@/config/affiliates';
 import { trackAdClick } from '@/utils/tracking';
+import {
+  FREE_TRIAL_LIMIT,
+  generatePromptWithQuota,
+} from '@/utils/promptGenerator';
+
+const ADMIN_EMAIL = 'oyc2902@gmail.com';
 
 export default function PainPointDetailPage() {
   const params = useParams();
@@ -17,6 +23,7 @@ export default function PainPointDetailPage() {
   const [items, setItems] = useState<PainPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [userPlan, setUserPlan] = useState<'free' | 'pending' | 'pro'>('free');
 
   useEffect(() => {
     async function fetchAll() {
@@ -32,7 +39,31 @@ export default function PainPointDetailPage() {
       setLoading(false);
     }
 
+    async function checkUserPlan() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+
+      if (!user) {
+        setUserPlan('free');
+        return;
+      }
+      if (user.email === ADMIN_EMAIL) {
+        setUserPlan('pro');
+        return;
+      }
+      const { data } = await supabase
+        .from('user_plans')
+        .select('plan')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      setUserPlan((data?.plan as 'free' | 'pending' | 'pro') || 'free');
+    }
+
     fetchAll();
+    checkUserPlan();
   }, []);
 
   // 전체 데이터를 클러스터링한 뒤 현재 id에 해당하는 클러스터(또는 단건) 탐색
@@ -64,44 +95,28 @@ export default function PainPointDetailPage() {
   const handleCopyPrompt = async () => {
     if (!targetCluster) return;
 
-    const cleanProblem = targetCluster.problem_summary.replace(
-      '[💰유료의향] ',
-      ''
-    );
-    const clusterNote =
-      targetCluster.clusterCount > 1
-        ? `\n- 검증된 반복 수요: 동일/유사 불만 ${targetCluster.clusterCount}건 동시 포착됨`
-        : '';
+    const result = generatePromptWithQuota(targetCluster, userPlan);
 
-    const relatedTitles =
-      targetCluster.relatedItems && targetCluster.relatedItems.length > 0
-        ? targetCluster.relatedItems
-            .slice(0, 5)
-            .map((r, idx) => `  ${idx + 1}. ${r.source_title}`)
-            .join('\n')
-        : `  1. ${targetCluster.source_title}`;
-
-    const promptText = `당신은 시니어 풀스택 프로덕트 빌더입니다. 아래 한국 시장의 실제 사용자 페인포인트를 해결하는 마이크로 SaaS / 웹 툴 MVP 개요서(PRD)와 초기 구현 코드를 작성해 주세요.
-
-[1. 타겟 및 핵심 문제 (Pain Point)]
-- 카테고리: ${targetCluster.category} (${targetCluster.keyword || '일반'})
-- 핵심 불편함: ${cleanProblem}${clusterNote}
-- 유료 결제 의향 신호: ${targetCluster.hasPaidIntentInCluster ? '높음 (직접적 지불 의사 언급 포함)' : '보통'}
-- 실제 수집된 사용자 불만 원문 사례:
-${relatedTitles}
-
-[2. 제안된 솔루션 방향]
-- ${targetCluster.tool_idea}
-
-[3. 요청 사항]
-1) 핵심 기능 3가지로 압축된 초간단 MVP 기획 개요서 (타겟 페르소나, 핵심 유저 플로우, 수익화 모델 포함)
-2) Next.js (App Router) + Tailwind CSS 기반의 메인 UI 및 핵심 로직 프로토타입 코드
-3) 초기 유저 50명을 모으기 위한 한국 커뮤니티 런칭 전략 한 줄 요약`;
+    if (result.status === 'locked') {
+      alert(
+        `무료 PRO 프롬프트 체험(${FREE_TRIAL_LIMIT}회)을 모두 사용하셨습니다.\n메인 화면의 PRO 플랜에서 무제한 이용권을 확인해 주세요!`
+      );
+      router.push('/');
+      return;
+    }
 
     try {
-      await navigator.clipboard.writeText(promptText);
+      await navigator.clipboard.writeText(result.promptText);
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
+
+      if (userPlan !== 'pro') {
+        const msg =
+          result.remainingFree > 0
+            ? `✅ PRO 풀스펙 프롬프트가 복사되었습니다! (남은 무료 체험: ${result.remainingFree}회)`
+            : `✅ 마지막 무료 PRO 프롬프트가 복사되었습니다! 다음부터는 PRO 플랜이 필요합니다.`;
+        alert(msg);
+      }
     } catch {
       alert('클립보드 복사에 실패했습니다.');
     }
