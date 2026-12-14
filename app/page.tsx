@@ -2,76 +2,20 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { ClusteredPainPoint, PainPoint } from '@/types/painpoint';
+import { AFFILIATE_ADS } from '@/config/affiliates';
+import {
+  CATEGORIES,
+  buildKeywordStats,
+  clusterPainPoints,
+} from '@/utils/clustering';
+import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
+import PainPointCard from '@/components/PainPointCard';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
-
-interface PainPoint {
-  id: string;
-  category: string;
-  keyword: string;
-  problem_summary: string;
-  tool_idea: string;
-  source_title: string;
-  source_url: string;
-  created_at: string;
-}
-
-interface ClusteredPainPoint extends PainPoint {
-  clusterCount: number;
-  relatedItems: PainPoint[];
-  score: number;
-  hasPaidIntentInCluster: boolean;
-}
-
-// 🔗 외부 제휴 링크(Affiliate) 설정 영역 — 링크와 문구만 바꾸면 자동 반영됩니다
-const AFFILIATE_ADS = {
-  sidebar: {
-    badge: 'AD · 1인 개발 자동화',
-    title: '고객 피드백 수집부터 노션 정리까지 노코드 자동화',
-    description:
-      'Make로 반복적인 데이터 수집과 슬랙 알림 워크플로우를 5분 만에 구축해 보세요.',
-    ctaText: 'Make 무료로 시작하기 →',
-    url: 'https://www.make.com/en/register?pc=keeptrack',
-  },
-  bottom: {
-    badge: 'AD · 1인 개발 런칭 스택',
-    title: 'SaaS 출시 후 유입 경로와 전환율 정밀 추적하기',
-    description:
-      '복잡한 분석 툴 없이 Dub으로 커스텀 단축 링크를 만들고 어디서 초기 유저가 유입되는지 실시간으로 확인해 보세요.',
-    ctaText: 'Dub 무료로 시작하기 →',
-    url: 'https://dub.co', // Dub 파트너 승인 완료 후 발급 링크로 교체
-  },
-};
-
-const CATEGORIES = ['전체', '자영업', '직장인', '학생', '쇼핑', '개발', '기타'];
-
-const CHART_COLORS = [
-  '#6366f1', // indigo
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#ec4899', // pink
-  '#06b6d4', // cyan
-  '#8b5cf6', // violet
-  '#f97316', // orange
-];
-
-function extractCoreTokens(text: string): string[] {
-  const stopWords = new Set([
-    '유료의향', '일일이', '너무', '귀찮', '힘드네요', '미치겠네요', '방법', '추천',
-    '사이트', '프로그램', '없나요', '하는법', '자동화', '정리', '관리', '작업',
-    '사람', '직장인', '사장님', '셀러', '대학생', '취준생', '매번', '수동으로',
-  ]);
-
-  return text
-    .replace(/\[💰유료의향\]/g, '')
-    .replace(/[^가-힣a-zA-Z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .map((w) => w.trim().toLowerCase())
-    .filter((w) => w.length >= 2 && !stopWords.has(w));
-}
 
 export default function Home() {
   const [items, setItems] = useState<PainPoint[]>([]);
@@ -79,12 +23,11 @@ export default function Home() {
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
   const [onlyPaidIntent, setOnlyPaidIntent] = useState(false);
   const [viewMode, setViewMode] = useState<'card' | 'compact'>('card');
-  const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [hideSidebarAd, setHideSidebarAd] = useState(false);
+  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
 
   const fetchPainPoints = async () => {
     setLoading(true);
@@ -152,90 +95,16 @@ export default function Home() {
     }
   };
 
-  const clusteredItems = useMemo<ClusteredPainPoint[]>(() => {
-    const clusters: {
-      rep: PainPoint;
-      tokens: Set<string>;
-      members: PainPoint[];
-    }[] = [];
-
-    items.forEach((item) => {
-      const itemTokens = extractCoreTokens(item.problem_summary);
-      let matchedCluster = null;
-
-      for (const cluster of clusters) {
-        const sameTopic = (cluster.rep.keyword || '') === (item.keyword || '');
-        if (!sameTopic) continue;
-
-        let overlap = 0;
-        for (const t of itemTokens) {
-          if (cluster.tokens.has(t)) overlap++;
-        }
-
-        if (overlap >= 2) {
-          matchedCluster = cluster;
-          break;
-        }
-      }
-
-      if (matchedCluster) {
-        matchedCluster.members.push(item);
-        itemTokens.forEach((t) => matchedCluster!.tokens.add(t));
-      } else {
-        clusters.push({
-          rep: item,
-          tokens: new Set(itemTokens),
-          members: [item],
-        });
-      }
-    });
-
-    return clusters
-      .map((c) => {
-        const hasPaid = c.members.some((m) =>
-          m.problem_summary.includes('유료의향')
-        );
-        const bestRep =
-          c.members.find((m) => m.problem_summary.includes('유료의향')) || c.rep;
-        const score = c.members.length * 10 + (hasPaid ? 25 : 0);
-
-        return {
-          ...bestRep,
-          clusterCount: c.members.length,
-          relatedItems: c.members,
-          score,
-          hasPaidIntentInCluster: hasPaid,
-        };
-      })
-      .sort((a, b) => b.score - a.score);
-  }, [items]);
-
-  const top3GoldenItems = useMemo(() => {
-    return [...clusteredItems].slice(0, 3);
-  }, [clusteredItems]);
-
+  const clusteredItems = useMemo(() => clusterPainPoints(items), [items]);
+  const top3GoldenItems = useMemo(
+    () => clusteredItems.slice(0, 3),
+    [clusteredItems]
+  );
   const paidIntentTotalCount = useMemo(
     () => clusteredItems.filter((item) => item.hasPaidIntentInCluster).length,
     [clusteredItems]
   );
-
-  const keywordStats = useMemo(() => {
-    const map = new Map<string, number>();
-    items.forEach((item) => {
-      const raw = (item.keyword || '기타').trim();
-      const label = raw.length > 15 ? item.category || '기타' : raw;
-      map.set(label, (map.get(label) || 0) + 1);
-    });
-
-    const sorted = Array.from(map.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-
-    if (sorted.length <= 6) return sorted;
-    const top6 = sorted.slice(0, 6);
-    const restCount = sorted.slice(6).reduce((acc, cur) => acc + cur.count, 0);
-    return [...top6, { name: '기타 토픽', count: restCount }];
-  }, [items]);
+  const keywordStats = useMemo(() => buildKeywordStats(items), [items]);
 
   const filteredClusters = clusteredItems.filter((item) => {
     const raw = (item.keyword || '기타').trim();
@@ -257,15 +126,6 @@ export default function Home() {
 
     return matchPaid && matchCategory && matchKeyword && matchSearch;
   });
-
-  const toggleClusterExpand = (id: string) => {
-    setExpandedClusters((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const totalCount = items.length || 1;
-  const radius = 52;
-  const circumference = 2 * Math.PI * radius;
-  let cumulativePercent = 0;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -291,147 +151,82 @@ export default function Home() {
             </div>
           </div>
 
-          <button
-            onClick={handleCollectNow}
-            disabled={collecting}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {collecting ? 'AI 대량 수집 중...' : '+ 지금 새로 수집하기'}
-          </button>
+          {/* 우측 액션 버튼 그룹 (토픽 분석 드로어 메뉴 + 새로 수집하기) */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setIsAnalyticsOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+            >
+              <span>📊 토픽 분석</span>
+              {selectedKeyword && (
+                <span className="rounded-full bg-indigo-600 px-1.5 py-0.2 text-[10px] text-white">
+                  ON
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={handleCollectNow}
+              disabled={collecting}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {collecting ? 'AI 대량 수집 중...' : '+ 지금 새로 수집하기'}
+            </button>
+          </div>
         </div>
       </header>
 
+      {/* 토픽별 수요 점유율 슬라이드 드로어 */}
+      <TopicAnalyticsDrawer
+        isOpen={isAnalyticsOpen}
+        onClose={() => setIsAnalyticsOpen(false)}
+        totalItemsCount={items.length}
+        keywordStats={keywordStats}
+        selectedKeyword={selectedKeyword}
+        onSelectKeyword={setSelectedKeyword}
+      />
+
       {/* 메인 2단 레이아웃 */}
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 lg:flex-row lg:items-start">
-        {/* 좌측 수요 분석 사이드바 */}
+        {/* 좌측 사이드바 — 기존 차트 자리에 Make 파트너 카드 전면 배치 */}
         <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-24 lg:w-80">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div className="rounded-2xl border border-indigo-500/50 bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-900 p-5 shadow-xl shadow-indigo-950/30 transition hover:border-indigo-400">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-100">
-                📊 토픽별 수요 점유율
+              <span className="rounded-md bg-indigo-500/20 px-2.5 py-1 text-[11px] font-bold tracking-wide text-indigo-300">
+                {AFFILIATE_ADS.sidebarMain.badge}
+              </span>
+              <span className="text-[11px] font-medium text-emerald-400">
+                ● Free Tier
+              </span>
+            </div>
+
+            <a
+              href={AFFILIATE_ADS.sidebarMain.url}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="group block"
+            >
+              <h2 className="text-base font-extrabold leading-snug text-white group-hover:text-indigo-300">
+                {AFFILIATE_ADS.sidebarMain.title}
               </h2>
-              {selectedKeyword && (
-                <button
-                  onClick={() => setSelectedKeyword(null)}
-                  className="text-xs font-medium text-indigo-400 hover:underline"
-                >
-                  필터 해제
-                </button>
-              )}
-            </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {AFFILIATE_ADS.sidebarMain.description}
+              </p>
 
-            {items.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">
-                데이터가 쌓이면 차트가 표시됩니다.
+              <ul className="mt-3.5 space-y-1.5 border-t border-slate-800/80 pt-3 text-xs text-slate-300">
+                {AFFILIATE_ADS.sidebarMain.highlights.map((point) => (
+                  <li key={point} className="flex items-center gap-1.5">
+                    <span className="text-emerald-400">✓</span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-4 flex w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition group-hover:bg-indigo-500">
+                {AFFILIATE_ADS.sidebarMain.ctaText}
               </div>
-            ) : (
-              <>
-                <div className="relative mx-auto my-3 flex h-36 w-36 items-center justify-center">
-                  <svg className="h-full w-full -rotate-90" viewBox="0 0 128 128">
-                    {keywordStats.map((stat, idx) => {
-                      const percent = stat.count / totalCount;
-                      const strokeDasharray = `${percent * circumference} ${circumference}`;
-                      const strokeDashoffset = -cumulativePercent * circumference;
-                      cumulativePercent += percent;
-                      const isSelected = selectedKeyword === stat.name;
-
-                      return (
-                        <circle
-                          key={stat.name}
-                          cx="64"
-                          cy="64"
-                          r={radius}
-                          fill="transparent"
-                          stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                          strokeWidth={isSelected ? 18 : 14}
-                          strokeDasharray={strokeDasharray}
-                          strokeDashoffset={strokeDashoffset}
-                          className="cursor-pointer transition-all duration-300 hover:opacity-80"
-                          onClick={() =>
-                            setSelectedKeyword(isSelected ? null : stat.name)
-                          }
-                        />
-                      );
-                    })}
-                  </svg>
-                  <div className="pointer-events-none absolute text-center">
-                    <div className="text-lg font-extrabold text-white">
-                      {items.length}
-                    </div>
-                    <div className="text-[10px] text-slate-400">원문 데이터</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-1.5">
-                  {keywordStats.map((stat, idx) => {
-                    const ratio = Math.round((stat.count / totalCount) * 100);
-                    const isSelected = selectedKeyword === stat.name;
-                    return (
-                      <button
-                        key={stat.name}
-                        onClick={() =>
-                          setSelectedKeyword(isSelected ? null : stat.name)
-                        }
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
-                          isSelected
-                            ? 'bg-indigo-600/20 text-white ring-1 ring-indigo-500'
-                            : 'text-slate-300 hover:bg-slate-800/80'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2 truncate">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor:
-                                CHART_COLORS[idx % CHART_COLORS.length],
-                            }}
-                          />
-                          <span className="truncate">{stat.name}</span>
-                        </span>
-                        <span className="ml-2 shrink-0 font-mono text-[11px] text-slate-400">
-                          {stat.count}건 ({ratio}%)
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+            </a>
           </div>
-
-          {/* ① 좌측 사이드바 제휴 카드 (차트 바로 아래 배치 + 시인성 강화) */}
-          {!hideSidebarAd && (
-            <div className="relative rounded-2xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 p-4 shadow-lg shadow-indigo-950/20 transition hover:border-indigo-400">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wide text-indigo-300">
-                  {AFFILIATE_ADS.sidebar.badge}
-                </span>
-                <button
-                  onClick={() => setHideSidebarAd(true)}
-                  title="광고 닫기"
-                  className="text-xs text-slate-500 hover:text-slate-300"
-                >
-                  ✕
-                </button>
-              </div>
-              <a
-                href={AFFILIATE_ADS.sidebar.url}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                className="group block"
-              >
-                <div className="text-sm font-bold leading-snug text-white group-hover:text-indigo-300">
-                  {AFFILIATE_ADS.sidebar.title}
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                  {AFFILIATE_ADS.sidebar.description}
-                </p>
-                <div className="mt-3 inline-flex items-center rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-indigo-500">
-                  {AFFILIATE_ADS.sidebar.ctaText}
-                </div>
-              </a>
-            </div>
-          )}
 
           <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
             <div className="text-[11px] font-medium text-slate-400">
@@ -441,7 +236,8 @@ export default function Home() {
               KeepTrackStudio 제공
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-              비슷한 불편함은 자동으로 묶여 <span className="font-semibold text-rose-400">반복 수요</span>로 표시됩니다.
+              비슷한 불편함은 자동으로 묶여{' '}
+              <span className="font-semibold text-rose-400">반복 수요</span>로 표시됩니다.
             </p>
           </div>
         </aside>
@@ -683,125 +479,15 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-2">
-              {filteredClusters.map((item) => {
-                const rawTag = (item.keyword || '').trim();
-                const displayTag = rawTag && rawTag.length <= 15 ? rawTag : null;
-                const isCopied = copiedId === item.id;
-                const isExpanded = !!expandedClusters[item.id];
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
-                      item.hasPaidIntentInCluster
-                        ? 'border-amber-500/30 bg-slate-900/80 hover:border-amber-400/60 hover:bg-slate-900'
-                        : item.clusterCount > 1
-                        ? 'border-rose-500/30 bg-slate-900/80 hover:border-rose-400/60 hover:bg-slate-900'
-                        : 'border-slate-800 bg-slate-900/70 hover:border-indigo-500/50 hover:bg-slate-900'
-                    }`}
-                  >
-                    <div>
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-400">
-                            {item.category}
-                          </span>
-                          {displayTag && (
-                            <button
-                              onClick={() => setSelectedKeyword(displayTag)}
-                              className="rounded-md bg-slate-800 px-2 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
-                            >
-                              #{displayTag}
-                            </button>
-                          )}
-                          {item.clusterCount > 1 && (
-                            <span className="rounded-md bg-rose-500/20 px-2 py-1 text-xs font-bold text-rose-300">
-                              🔥 유사 불만 {item.clusterCount}건
-                            </span>
-                          )}
-                          {item.hasPaidIntentInCluster && (
-                            <span className="rounded-md bg-amber-500/15 px-2 py-1 text-xs font-bold text-amber-400">
-                              💰 유료의향
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs text-slate-500">
-                          {new Date(item.created_at).toLocaleDateString('ko-KR')}
-                        </span>
-                      </div>
-
-                      <h2 className="mb-3 text-base font-bold leading-snug text-slate-100">
-                        “{item.problem_summary.replace('[💰유료의향] ', '')}”
-                      </h2>
-
-                      <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5">
-                        <div className="mb-1 text-xs font-bold text-emerald-400">
-                          💡 추천 해결 툴 아이디어
-                        </div>
-                        <p className="text-sm leading-relaxed text-slate-300">
-                          {item.tool_idea}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3 border-t border-slate-800/80 pt-3">
-                      <button
-                        onClick={() => handleCopyPrompt(item)}
-                        className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                          isCopied
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-indigo-600/15 text-indigo-300 hover:bg-indigo-600 hover:text-white'
-                        }`}
-                      >
-                        {isCopied
-                          ? '✅ AI MVP 개요서 프롬프트 복사 완료!'
-                          : '📋 AI 개발 개요서 프롬프트 복사'}
-                      </button>
-
-                      {item.clusterCount > 1 ? (
-                        <div>
-                          <button
-                            onClick={() => toggleClusterExpand(item.id)}
-                            className="flex w-full items-center justify-between text-xs font-medium text-rose-300 hover:text-rose-200"
-                          >
-                            <span>
-                              🔗 묶인 원문 사례 {item.clusterCount}개 {isExpanded ? '접기 ▲' : '모두 보기 ▼'}
-                            </span>
-                          </button>
-
-                          {isExpanded && (
-                            <ul className="mt-2 space-y-1.5 rounded-xl bg-slate-950/70 p-2.5">
-                              {item.relatedItems.map((rel) => (
-                                <li key={rel.id}>
-                                  <a
-                                    href={rel.source_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="line-clamp-1 block text-[11px] text-slate-400 hover:text-indigo-400"
-                                    title={rel.source_title}
-                                  >
-                                    • {rel.source_title}
-                                  </a>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ) : (
-                        <a
-                          href={item.source_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="line-clamp-1 block text-xs text-slate-400 transition hover:text-indigo-400"
-                          title={item.source_title}
-                        >
-                          🔗 원문: {item.source_title}
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {filteredClusters.map((item) => (
+                <PainPointCard
+                  key={item.id}
+                  item={item}
+                  isCopied={copiedId === item.id}
+                  onCopyPrompt={handleCopyPrompt}
+                  onSelectKeyword={setSelectedKeyword}
+                />
+              ))}
             </div>
           )}
 
