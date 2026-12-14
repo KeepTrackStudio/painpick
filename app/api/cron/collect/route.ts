@@ -157,8 +157,24 @@ export async function GET(request: Request) {
   );
 
   const authHeader = request.headers.get('authorization');
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse('Unauthorized', { status: 401 });
+  const token = authHeader?.replace('Bearer ', '');
+
+  let isAuthorized = Boolean(
+    process.env.CRON_SECRET && token === process.env.CRON_SECRET
+  );
+
+  // CRON_SECRET이 아닌 경우, 로그인한 유저 토큰이 관리자 이메일인지 확인
+  if (!isAuthorized && token) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser(token);
+    if (user?.email === 'oyc2902@gmail.com') {
+      isAuthorized = true;
+    }
+  }
+
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {

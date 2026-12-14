@@ -167,7 +167,15 @@ export default function Home() {
   const handleCollectNow = async () => {
     setCollecting(true);
     try {
-      const res = await fetch('/api/cron/collect');
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const res = await fetch('/api/cron/collect', {
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : {},
+      });
       const result = await res.json();
       if (result.success) {
         alert(`수집 완료! 새로 추가된 페인 포인트: ${result.inserted}개`);
