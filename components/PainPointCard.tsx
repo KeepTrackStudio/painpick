@@ -3,10 +3,13 @@
 import { useState } from 'react';
 import { ClusteredPainPoint } from '@/types/painpoint';
 import { AFFILIATE_ADS } from '@/config/affiliates';
+import { trackAdClick } from '@/utils/tracking';
 
 interface PainPointCardProps {
   item: ClusteredPainPoint;
   isCopied: boolean;
+  isBookmarked: boolean;
+  onToggleBookmark: (id: string) => void;
   onCopyPrompt: (item: ClusteredPainPoint) => void;
   onSelectKeyword: (keyword: string) => void;
 }
@@ -14,6 +17,8 @@ interface PainPointCardProps {
 export default function PainPointCard({
   item,
   isCopied,
+  isBookmarked,
+  onToggleBookmark,
   onCopyPrompt,
   onSelectKeyword,
 }: PainPointCardProps) {
@@ -39,7 +44,7 @@ export default function PainPointCard({
       }`}
     >
       <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-md bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-400">
               {item.category}
@@ -63,9 +68,24 @@ export default function PainPointCard({
               </span>
             )}
           </div>
-          <span className="text-xs text-slate-500">
-            {new Date(item.created_at).toLocaleDateString('ko-KR')}
-          </span>
+
+          {/* 찜하기(북마크) 버튼 + 날짜 */}
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-[11px] text-slate-500">
+              {new Date(item.created_at).toLocaleDateString('ko-KR')}
+            </span>
+            <button
+              onClick={() => onToggleBookmark(item.id)}
+              title={isBookmarked ? '찜 해제' : '아이디어 찜하기'}
+              className={`rounded-lg border px-2 py-1 text-xs transition ${
+                isBookmarked
+                  ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
+                  : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-amber-300'
+              }`}
+            >
+              {isBookmarked ? '⭐' : '☆'}
+            </button>
+          </div>
         </div>
 
         <h2 className="mb-3 text-base font-bold leading-snug text-slate-100">
@@ -96,7 +116,7 @@ export default function PainPointCard({
             : '📋 AI 개발 개요서 프롬프트 복사'}
         </button>
 
-        {/* ③ 프롬프트 복사 버튼 클릭 직후 나타나는 고전환 인라인 제휴 배너 */}
+        {/* 프롬프트 복사 직후 인라인 제휴 추천 + 클릭 트래킹 */}
         {hasCopiedOnce && (
           <div className="rounded-xl border border-indigo-500/35 bg-indigo-950/50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-300">
             <span>⚡ {AFFILIATE_ADS.promptAction.text} </span>
@@ -104,6 +124,13 @@ export default function PainPointCard({
               href={AFFILIATE_ADS.promptAction.url}
               target="_blank"
               rel="noopener noreferrer sponsored"
+              onClick={() =>
+                trackAdClick(
+                  'promptAction',
+                  AFFILIATE_ADS.promptAction.partnerName,
+                  AFFILIATE_ADS.promptAction.url
+                )
+              }
               className="font-bold text-indigo-300 underline decoration-indigo-400/60 underline-offset-2 hover:text-white"
             >
               {AFFILIATE_ADS.promptAction.linkLabel}

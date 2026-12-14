@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { ClusteredPainPoint, PainPoint } from '@/types/painpoint';
 import { AFFILIATE_ADS } from '@/config/affiliates';
@@ -9,25 +9,55 @@ import {
   buildKeywordStats,
   clusterPainPoints,
 } from '@/utils/clustering';
+import { trackAdClick } from '@/utils/tracking';
 import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
 import PainPointCard from '@/components/PainPointCard';
+import NewsletterBox from '@/components/NewsletterBox';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
+
 export default function Home() {
   const [items, setItems] = useState<PainPoint[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
   const [onlyPaidIntent, setOnlyPaidIntent] = useState(false);
+  const [onlyBookmarked, setOnlyBookmarked] = useState(false);
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'card' | 'compact'>('card');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+
+  // 로컬스토리지에서 찜 목록 불러오기
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(BOOKMARK_STORAGE_KEY);
+      if (saved) setBookmarkedIds(JSON.parse(saved));
+    } catch {
+      // ignore storage error
+    }
+  }, []);
+
+  const toggleBookmark = (id: string) => {
+    setBookmarkedIds((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id];
+      try {
+        localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const fetchPainPoints = async () => {
     setLoading(true);
@@ -110,6 +140,7 @@ export default function Home() {
     const raw = (item.keyword || '기타').trim();
     const normalizedKeyword = raw.length > 15 ? item.category || '기타' : raw;
 
+    const matchBookmark = !onlyBookmarked || bookmarkedIds.includes(item.id);
     const matchPaid = !onlyPaidIntent || item.hasPaidIntentInCluster;
     const matchCategory =
       selectedCategory === '전체' || item.category === selectedCategory;
@@ -124,7 +155,13 @@ export default function Home() {
       item.source_title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       normalizedKeyword.toLowerCase().includes(searchQuery.toLowerCase());
 
-    return matchPaid && matchCategory && matchKeyword && matchSearch;
+    return (
+      matchBookmark &&
+      matchPaid &&
+      matchCategory &&
+      matchKeyword &&
+      matchSearch
+    );
   });
 
   return (
@@ -151,7 +188,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 우측 액션 버튼 그룹 (토픽 분석 드로어 메뉴 + 새로 수집하기) */}
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => setIsAnalyticsOpen(true)}
@@ -188,7 +224,7 @@ export default function Home() {
 
       {/* 메인 2단 레이아웃 */}
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 lg:flex-row lg:items-start">
-        {/* 좌측 사이드바 — 기존 차트 자리에 Make 파트너 카드 전면 배치 */}
+        {/* 좌측 사이드바 — Make 파트너 카드 + 뉴스레터 구독 박스 */}
         <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-24 lg:w-80">
           <div className="rounded-2xl border border-indigo-500/50 bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-900 p-5 shadow-xl shadow-indigo-950/30 transition hover:border-indigo-400">
             <div className="mb-3 flex items-center justify-between">
@@ -204,6 +240,13 @@ export default function Home() {
               href={AFFILIATE_ADS.sidebarMain.url}
               target="_blank"
               rel="noopener noreferrer sponsored"
+              onClick={() =>
+                trackAdClick(
+                  'sidebarMain',
+                  AFFILIATE_ADS.sidebarMain.partnerName,
+                  AFFILIATE_ADS.sidebarMain.url
+                )
+              }
               className="group block"
             >
               <h2 className="text-base font-extrabold leading-snug text-white group-hover:text-indigo-300">
@@ -227,6 +270,9 @@ export default function Home() {
               </div>
             </a>
           </div>
+
+          {/* 3번 기능: 매일 아침 황금 아이템 뉴스레터 구독 박스 */}
+          <NewsletterBox />
 
           <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
             <div className="text-[11px] font-medium text-slate-400">
@@ -310,7 +356,7 @@ export default function Home() {
             </section>
           )}
 
-          {/* 검색창 & 카테고리 + 유료의향 필터 바 */}
+          {/* 검색창 & 카테고리 + 유료의향 + 찜 목록 필터 바 */}
           <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               {CATEGORIES.map((cat) => (
@@ -337,7 +383,7 @@ export default function Home() {
                     : 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
                 }`}
               >
-                <span>💰 유료의향만 보기</span>
+                <span>💰 유료의향만</span>
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] ${
                     onlyPaidIntent
@@ -346,6 +392,27 @@ export default function Home() {
                   }`}
                 >
                   {paidIntentTotalCount}
+                </span>
+              </button>
+
+              {/* 1번 기능: 내 찜 목록 필터 버튼 */}
+              <button
+                onClick={() => setOnlyBookmarked((prev) => !prev)}
+                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  onlyBookmarked
+                    ? 'bg-yellow-400 text-slate-950 shadow-md shadow-yellow-400/25'
+                    : 'border border-slate-700 bg-slate-900 text-slate-300 hover:border-yellow-400/50 hover:text-yellow-300'
+                }`}
+              >
+                <span>⭐ 찜한 아이템</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                    onlyBookmarked
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  {bookmarkedIds.length}
                 </span>
               </button>
             </div>
@@ -368,6 +435,14 @@ export default function Home() {
                   (원문 {items.length}건 압축)
                 </span>
               </span>
+              {onlyBookmarked && (
+                <button
+                  onClick={() => setOnlyBookmarked(false)}
+                  className="rounded-lg bg-yellow-400/15 px-2.5 py-0.5 text-xs font-semibold text-yellow-300 hover:bg-yellow-400/25"
+                >
+                  ⭐ 찜 목록 ✕
+                </button>
+              )}
               {onlyPaidIntent && (
                 <button
                   onClick={() => setOnlyPaidIntent(false)}
@@ -424,6 +499,7 @@ export default function Home() {
             <div className="space-y-2.5">
               {filteredClusters.map((item) => {
                 const isCopied = copiedId === item.id;
+                const isBookmarked = bookmarkedIds.includes(item.id);
                 return (
                   <div
                     key={item.id}
@@ -454,6 +530,16 @@ export default function Home() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        onClick={() => toggleBookmark(item.id)}
+                        className={`rounded-lg border px-2 py-1.5 text-xs ${
+                          isBookmarked
+                            ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
+                            : 'border-slate-700 text-slate-400 hover:text-amber-300'
+                        }`}
+                      >
+                        {isBookmarked ? '⭐' : '☆'}
+                      </button>
                       <a
                         href={item.source_url}
                         target="_blank"
@@ -479,24 +565,86 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-2">
-              {filteredClusters.map((item) => (
-                <PainPointCard
-                  key={item.id}
-                  item={item}
-                  isCopied={copiedId === item.id}
-                  onCopyPrompt={handleCopyPrompt}
-                  onSelectKeyword={setSelectedKeyword}
-                />
+              {filteredClusters.map((item, idx) => (
+                <Fragment key={item.id}>
+                  <PainPointCard
+                    item={item}
+                    isCopied={copiedId === item.id}
+                    isBookmarked={bookmarkedIds.includes(item.id)}
+                    onToggleBookmark={toggleBookmark}
+                    onCopyPrompt={handleCopyPrompt}
+                    onSelectKeyword={setSelectedKeyword}
+                  />
+
+                  {/* 2번 기능: 피드 3번째 카드 직후(4번째 자리) 네이티브 추천 카드 삽입 */}
+                  {idx === 2 && (
+                    <div className="flex flex-col justify-between rounded-2xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 p-5 shadow-lg transition hover:border-indigo-400">
+                      <div>
+                        <div className="mb-3 flex items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-md bg-indigo-500/20 px-2.5 py-1 text-xs font-bold text-indigo-300">
+                              {AFFILIATE_ADS.feedNative.categoryBadge}
+                            </span>
+                            <span className="rounded-md bg-slate-800 px-2 py-1 text-xs text-slate-300">
+                              {AFFILIATE_ADS.feedNative.tag}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-semibold text-indigo-400">
+                            SPONSORED
+                          </span>
+                        </div>
+
+                        <h2 className="mb-3 text-base font-bold leading-snug text-white">
+                          {AFFILIATE_ADS.feedNative.title}
+                        </h2>
+
+                        <div className="mb-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-3.5">
+                          <div className="mb-1 text-xs font-bold text-indigo-300">
+                            ⚡ 1인 개발자 추천 솔루션
+                          </div>
+                          <p className="text-sm leading-relaxed text-slate-300">
+                            {AFFILIATE_ADS.feedNative.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-800/80 pt-3">
+                        <a
+                          href={AFFILIATE_ADS.feedNative.url}
+                          target="_blank"
+                          rel="noopener noreferrer sponsored"
+                          onClick={() =>
+                            trackAdClick(
+                              'feedNative',
+                              AFFILIATE_ADS.feedNative.partnerName,
+                              AFFILIATE_ADS.feedNative.url
+                            )
+                          }
+                          className="flex w-full items-center justify-center rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-500"
+                        >
+                          {AFFILIATE_ADS.feedNative.ctaText}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </Fragment>
               ))}
             </div>
           )}
 
-          {/* ② 우측 메인 피드 최하단 푸터형 미니 제휴 카드 */}
+          {/* 우측 메인 피드 최하단 푸터형 미니 제휴 카드 */}
           <footer className="mt-10 border-t border-slate-800/80 pt-6">
             <a
               href={AFFILIATE_ADS.bottom.url}
               target="_blank"
               rel="noopener noreferrer sponsored"
+              onClick={() =>
+                trackAdClick(
+                  'bottom',
+                  AFFILIATE_ADS.bottom.partnerName,
+                  AFFILIATE_ADS.bottom.url
+                )
+              }
               className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3.5 transition hover:border-indigo-500/40 hover:bg-slate-900/80 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1">
