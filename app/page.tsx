@@ -13,8 +13,9 @@ import {
 } from '@/utils/clustering';
 import { trackAdClick } from '@/utils/tracking';
 import {
-  FREE_TRIAL_LIMIT,
-  generatePromptWithQuota,
+  DAILY_FREE_PRO_LIMIT,
+  generatePromptByPlan,
+  getRemainingDailyProCount,
 } from '@/utils/promptGenerator';
 import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
 import PainPointCard from '@/components/PainPointCard';
@@ -39,6 +40,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyNotice, setCopyNotice] = useState<{
+    isProQuality: boolean;
+    remaining: number;
+  } | null>(null);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isPricingOpen, setIsPricingOpen] = useState(false);

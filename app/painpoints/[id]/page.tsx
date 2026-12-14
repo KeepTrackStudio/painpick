@@ -9,8 +9,8 @@ import { clusterPainPoints } from '@/utils/clustering';
 import { AFFILIATE_ADS } from '@/config/affiliates';
 import { trackAdClick } from '@/utils/tracking';
 import {
-  FREE_TRIAL_LIMIT,
-  generatePromptWithQuota,
+  DAILY_FREE_PRO_LIMIT,
+  generatePromptByPlan,
 } from '@/utils/promptGenerator';
 
 const ADMIN_EMAIL = 'oyc2902@gmail.com';
@@ -23,6 +23,7 @@ export default function PainPointDetailPage() {
   const [items, setItems] = useState<PainPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [lastCopiedIsPro, setLastCopiedIsPro] = useState(true);
   const [userPlan, setUserPlan] = useState<'free' | 'pending' | 'pro'>('free');
 
   useEffect(() => {
@@ -95,28 +96,13 @@ export default function PainPointDetailPage() {
   const handleCopyPrompt = async () => {
     if (!targetCluster) return;
 
-    const result = generatePromptWithQuota(targetCluster, userPlan);
-
-    if (result.status === 'locked') {
-      alert(
-        `무료 PRO 프롬프트 체험(${FREE_TRIAL_LIMIT}회)을 모두 사용하셨습니다.\n메인 화면의 PRO 플랜에서 무제한 이용권을 확인해 주세요!`
-      );
-      router.push('/');
-      return;
-    }
+    const result = generatePromptByPlan(targetCluster, userPlan);
 
     try {
       await navigator.clipboard.writeText(result.promptText);
+      setLastCopiedIsPro(result.isProQuality);
       setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
-
-      if (userPlan !== 'pro') {
-        const msg =
-          result.remainingFree > 0
-            ? `✅ PRO 풀스펙 프롬프트가 복사되었습니다! (남은 무료 체험: ${result.remainingFree}회)`
-            : `✅ 마지막 무료 PRO 프롬프트가 복사되었습니다! 다음부터는 PRO 플랜이 필요합니다.`;
-        alert(msg);
-      }
+      setTimeout(() => setCopied(false), 5000);
     } catch {
       alert('클립보드 복사에 실패했습니다.');
     }
@@ -284,13 +270,26 @@ export default function PainPointDetailPage() {
             </button>
           </div>
 
-          {/* 복사 직후 제휴 파트너 안내 (AdSlot 타입 'promptAction' 사용) */}
+          {/* 복사 직후 안내 (일일 무료 3회 소진 시 Pro 플랜 유도 + 제휴 파트너 안내) */}
           {copied && (
-            <div className="mt-3 rounded-xl border border-indigo-500/30 bg-indigo-950/40 p-3.5 text-xs text-slate-300">
+            <div className="mt-3 space-y-2 rounded-xl border border-indigo-500/30 bg-indigo-950/40 p-3.5 text-xs text-slate-300">
+              {!lastCopiedIsPro && userPlan !== 'pro' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 text-amber-300">
+                  <span>
+                    📋 일일 무료 고퀄리티({DAILY_FREE_PRO_LIMIT}회)를 소진하여{' '}
+                    <strong>기본 요약 프롬프트</strong>로 복사되었습니다.
+                  </span>
+                  <Link
+                    href="/"
+                    className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+                  >
+                    👑 Pro 플랜으로 무제한 프롬프트 복사하기 →
+                  </Link>
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  ⚡ {AFFILIATE_ADS.promptAction.text}
-                </span>
+                <span>⚡ {AFFILIATE_ADS.promptAction.text}</span>
                 <a
                   href={AFFILIATE_ADS.promptAction.url}
                   target="_blank"

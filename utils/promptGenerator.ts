@@ -1,23 +1,40 @@
 // utils/promptGenerator.ts
 import { ClusteredPainPoint, PainPoint } from '@/types/painpoint';
 
-export const FREE_TRIAL_LIMIT = 3;
-const TRIAL_STORAGE_KEY = 'painpick_pro_prompt_trial_count_v1';
+export const DAILY_FREE_PRO_LIMIT = 3;
 
-export type PromptCopyResult =
-  | { status: 'copied'; promptText: string; isProQuality: boolean; remainingFree: number }
-  | { status: 'locked'; usedCount: number };
+export interface PromptCopyResult {
+  promptText: string;
+  isProQuality: boolean;
+  remainingDailyPro: number; // 오늘 남은 고퀄리티 프롬프트 횟수 (0이면 기본 퀄리티로 전환됨)
+}
 
-/**
- * 현재 무료 체험 사용 횟수 조회
- */
-export function getFreePromptUsedCount(): number {
-  if (typeof window === 'undefined') return 0;
-  return Number(localStorage.getItem(TRIAL_STORAGE_KEY) || '0');
+function getTodayStorageKey(): string {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `painpick_daily_pro_prompt_${yyyy}-${mm}-${dd}`;
 }
 
 /**
- * 1) PRO 전용 고밀도 풀스펙 PRD + 코드 생성 프롬프트
+ * 오늘 사용한 고퀄리티 프롬프트 횟수 조회 (날짜가 바뀌면 자동 초기화)
+ */
+export function getTodayProPromptUsedCount(): number {
+  if (typeof window === 'undefined') return 0;
+  return Number(localStorage.getItem(getTodayStorageKey()) || '0');
+}
+
+/**
+ * 오늘 남은 고퀄리티 프롬프트 횟수 조회
+ */
+export function getRemainingDailyProCount(): number {
+  const used = getTodayProPromptUsedCount();
+  return Math.max(0, DAILY_FREE_PRO_LIMIT - used);
+}
+
+/**
+ * 1) PRO 풀스펙 고퀄리티 프롬프트 (PRD + DB 스키마 + 코드 + 수익화/런칭 전략)
  */
 function buildProFullPrompt(item: PainPoint | ClusteredPainPoint): string {
   const cleanProblem = item.problem_summary.replace('[💰유료의향] ', '');
@@ -55,52 +72,53 @@ ${relatedTitles}
 }
 
 /**
- * 2) (필요 시 활용 가능) 기본 라이트 프롬프트
+ * 2) 기본(라이트) 프롬프트 (일일 무료 3회 소진 후 제공 — 복사는 되지만 퀄리티 하향)
  */
-export function buildBasicLitePrompt(item: PainPoint | ClusteredPainPoint): string {
+function buildBasicLitePrompt(item: PainPoint | ClusteredPainPoint): string {
   const cleanProblem = item.problem_summary.replace('[💰유료의향] ', '');
-  return `아래 불편함을 해결하는 간단한 웹 서비스 아이디어를 기획해 줘.
-- 분야: ${item.category}
-- 문제: ${cleanProblem}
-- 아이디어 방향: ${item.tool_idea}
+  return `아래 사용자 불편함을 해결하는 간단한 웹 서비스 아이디어를 정리해 줘.
 
-주요 기능 3가지와 간단한 화면 구성을 알려줘.`;
+- 분야: ${item.category}
+- 핵심 불편함: ${cleanProblem}
+- 해결 아이디어 방향: ${item.tool_idea}
+
+위 내용을 바탕으로 핵심 기능 3가지와 간단한 화면 구성을 요약해 줘.`;
 }
 
 /**
- * 플랜 및 무료 3회 체험 한도에 따라 프롬프트를 생성하고 상태를 반환
+ * 플랜 및 일일 3회 한도에 따라 프롬프트 퀄리티를 자동 분기하여 반환 (복사는 항상 허용)
  */
-export function generatePromptWithQuota(
+export function generatePromptByPlan(
   item: PainPoint | ClusteredPainPoint,
   userPlan: 'free' | 'pending' | 'pro'
 ): PromptCopyResult {
-  // PRO 유저는 무제한 고퀄리티 프롬프트 제공
+  // PRO 유저는 무제한 풀스펙 고퀄리티 프롬프트
   if (userPlan === 'pro') {
     return {
-      status: 'copied',
       promptText: buildProFullPrompt(item),
       isProQuality: true,
-      remainingFree: Infinity,
+      remainingDailyPro: Infinity,
     };
   }
 
-  // 무료 유저: 3회 체험 한도 체크
-  const usedCount = getFreePromptUsedCount();
+  // 무료 유저: 오늘 3회 이내면 풀스펙, 3회 소진 후에는 기본(라이트) 퀄리티로 전환
+  const storageKey = getTodayStorageKey();
+  const usedCount = getTodayProPromptUsedCount();
 
-  if (usedCount >= FREE_TRIAL_LIMIT) {
+  if (usedCount < DAILY_FREE_PRO_LIMIT) {
+    const nextUsed = usedCount + 1;
+    localStorage.setItem(storageKey, String(nextUsed));
+
     return {
-      status: 'locked',
-      usedCount,
+      promptText: buildProFullPrompt(item),
+      isProQuality: true,
+      remainingDailyPro: Math.max(0, DAILY_FREE_PRO_LIMIT - nextUsed),
     };
   }
-
-  const nextUsed = usedCount + 1;
-  localStorage.setItem(TRIAL_STORAGE_KEY, String(nextUsed));
 
   return {
-    status: 'copied',
-    promptText: buildProFullPrompt(item),
-    isProQuality: true,
-    remainingFree: Math.max(0, FREE_TRIAL_LIMIT - nextUsed),
+    promptText: buildBasicLitePrompt(item),
+    isProQuality: false,
+    remainingDailyPro: 0,
   };
 }
