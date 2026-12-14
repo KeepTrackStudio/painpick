@@ -31,16 +31,18 @@ const AFFILIATE_ADS = {
   sidebar: {
     badge: 'AD · 1인 개발 자동화',
     title: '고객 피드백 수집부터 노션 정리까지 노코드 자동화',
-    description: 'Make로 반복적인 데이터 수집과 슬랙 알림 워크플로우를 5분 만에 구축해 보세요.',
+    description:
+      'Make로 반복적인 데이터 수집과 슬랙 알림 워크플로우를 5분 만에 구축해 보세요.',
     ctaText: 'Make 무료로 시작하기 →',
-    url: 'https://www.make.com/en/register?pc=keeptrack', // 여기에 본인 외부 제휴(Affiliate) 링크를 넣으세요
+    url: 'https://www.make.com/en/register?pc=keeptrack',
   },
   bottom: {
-    badge: 'AD · 추천 개발 스택',
-    title: '1인 개발자 수익화 필수 툴킷 모음',
-    description: '결제 연동부터 DB·도메인까지, 초기 비용 0원으로 시작하는 마이크로 SaaS 스타터 제휴 링크',
-    ctaText: '툴킷 확인하기 →',
-    url: 'https://supabase.com', // 여기에 본인 외부 제휴(Affiliate) 링크를 넣으세요
+    badge: 'AD · 1인 개발 런칭 스택',
+    title: 'SaaS 출시 후 유입 경로와 전환율 정밀 추적하기',
+    description:
+      '복잡한 분석 툴 없이 Dub으로 커스텀 단축 링크를 만들고 어디서 초기 유저가 유입되는지 실시간으로 확인해 보세요.',
+    ctaText: 'Dub 무료로 시작하기 →',
+    url: 'https://dub.co', // Dub 파트너 승인 완료 후 발급 링크로 교체
   },
 };
 
@@ -397,6 +399,40 @@ export default function Home() {
             )}
           </div>
 
+          {/* ① 좌측 사이드바 제휴 카드 (차트 바로 아래 배치 + 시인성 강화) */}
+          {!hideSidebarAd && (
+            <div className="relative rounded-2xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 p-4 shadow-lg shadow-indigo-950/20 transition hover:border-indigo-400">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wide text-indigo-300">
+                  {AFFILIATE_ADS.sidebar.badge}
+                </span>
+                <button
+                  onClick={() => setHideSidebarAd(true)}
+                  title="광고 닫기"
+                  className="text-xs text-slate-500 hover:text-slate-300"
+                >
+                  ✕
+                </button>
+              </div>
+              <a
+                href={AFFILIATE_ADS.sidebar.url}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                className="group block"
+              >
+                <div className="text-sm font-bold leading-snug text-white group-hover:text-indigo-300">
+                  {AFFILIATE_ADS.sidebar.title}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                  {AFFILIATE_ADS.sidebar.description}
+                </p>
+                <div className="mt-3 inline-flex items-center rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-indigo-500">
+                  {AFFILIATE_ADS.sidebar.ctaText}
+                </div>
+              </a>
+            </div>
+          )}
+
           <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
             <div className="text-[11px] font-medium text-slate-400">
               Built &amp; Maintained by
@@ -408,40 +444,6 @@ export default function Home() {
               비슷한 불편함은 자동으로 묶여 <span className="font-semibold text-rose-400">반복 수요</span>로 표시됩니다.
             </p>
           </div>
-
-          {/* ① 좌측 사이드바 최하단 미니 제휴 카드 (흐름 방해 없는 고정 위치) */}
-          {!hideSidebarAd && (
-            <div className="relative rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5 transition hover:border-indigo-500/40">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
-                  {AFFILIATE_ADS.sidebar.badge}
-                </span>
-                <button
-                  onClick={() => setHideSidebarAd(true)}
-                  title="광고 닫기"
-                  className="text-[11px] text-slate-500 hover:text-slate-300"
-                >
-                  ✕
-                </button>
-              </div>
-              <a
-                href={AFFILIATE_ADS.sidebar.url}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                className="group block"
-              >
-                <div className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">
-                  {AFFILIATE_ADS.sidebar.title}
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                  {AFFILIATE_ADS.sidebar.description}
-                </p>
-                <div className="mt-2 text-[11px] font-semibold text-indigo-400 group-hover:underline">
-                  {AFFILIATE_ADS.sidebar.ctaText}
-                </div>
-              </a>
-            </div>
-          )}
         </aside>
 
         {/* 우측 메인 콘텐츠 영역 */}
@@ -612,7 +614,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 순수 콘텐츠 피드 (중간에 광고 없음!) */}
+          {/* 순수 콘텐츠 피드 */}
           {loading ? (
             <div className="py-20 text-center text-slate-400">데이터를 분석 및 클러스터링 중...</div>
           ) : filteredClusters.length === 0 ? (
@@ -803,7 +805,7 @@ export default function Home() {
             </div>
           )}
 
-          {/* ② 우측 메인 피드 최하단 푸터형 미니 제휴 카드 (탐색 완료 후 자연스러운 전환) */}
+          {/* ② 우측 메인 피드 최하단 푸터형 미니 제휴 카드 */}
           <footer className="mt-10 border-t border-slate-800/80 pt-6">
             <a
               href={AFFILIATE_ADS.bottom.url}

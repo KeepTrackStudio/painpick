@@ -93,15 +93,15 @@ ${JSON.stringify(batchResults)}
 1. 거창한 불편함이 아니더라도 "엑셀 어떻게 정리하나요", "PDF 변환 방법", "일일이 하기 귀찮네요", "사이트 추천해주세요" 등 **웹 툴로 만들어주면 사람들이 바로 쓸 만한 모든 실무/일상 질문**을 폭넓게 채택해라.
 2. 단, 순수 개발자 코딩 튜토리얼이나 AI 개발 툴 사용법 글은 제외해라.
 3. keyword 필드에는 아래 표준 토픽 중 가장 잘 어울리는 1개를 정확히 넣을 것:
-   - "스마트스토어/셀러"
-   - "엑셀/정산 자동화"
-   - "배민/자영업"
-   - "PDF/문서변환"
-   - "유튜브/SNS"
-   - "대학생/취업"
-   - "부동산/학원"
-   - "크롬 확장프로그램"
-   - "업무 생산성"
+  - "스마트스토어/셀러"
+  - "엑셀/정산 자동화"
+  - "배민/자영업"
+  - "PDF/문서변환"
+  - "유튜브/SNS"
+  - "대학생/취업"
+  - "부동산/학원"
+  - "크롬 확장프로그램"
+  - "업무 생산성"
 3. problem_summary는 타겟과 겪는 불편함을 한 줄로 명확하게 작성할 것. (유료 결제 의향이나 "돈 주고라도" 뉘앙스가 있으면 앞에 "[💰유료의향] "을 붙일 것)
 4. tool_idea는 비개발자가 별도 설치 없이 바로 쓸 수 있는 초간단 웹 툴/확장프로그램 MVP 아이디어를 제안할 것.
 5. source_url은 입력 데이터의 link 값을 절대 수정하지 말고 원본 그대로 유지할 것.
@@ -145,6 +145,11 @@ ${JSON.stringify(batchResults)}
   return [];
 }
 
+async function batch2LengthCheck(batch: any[]) {
+  if (batch.length === 0) return [];
+  return extractPainPointsBatch(batch);
+}
+
 export async function GET(request: Request) {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -157,10 +162,21 @@ export async function GET(request: Request) {
   }
 
   try {
-    // 36개 풀에서 랜덤 14개 쿼리 * 20개 = 280개 검색 결과 스캔
+    // 0. 이미 DB에 수집된 source_url 목록을 미리 불러와서 중복 탐색 원천 차단
+    const { data: existingRows } = await supabase
+      .from('pain_points')
+      .select('source_url')
+      .order('created_at', { ascending: false })
+      .limit(2000);
+
+    const existingUrlSet = new Set(
+      (existingRows || []).map((r) => String(r.source_url || '').trim())
+    );
+
+    // 36개 풀에서 랜덤 16개 쿼리 * 20개 = 320개 검색 결과 스캔 (중복 제외 후 200개 확보)
     const selectedQueries = [...SEARCH_QUERIES]
       .sort(() => Math.random() - 0.5)
-      .slice(0, 14);
+      .slice(0, 16);
 
     const searchPromises = selectedQueries.map((q) =>
       fetch('https://google.serper.dev/search', {
@@ -188,20 +204,21 @@ export async function GET(request: Request) {
       );
     }
 
-    const seenUrls = new Set<string>();
+    const seenUrls = new Set<string>(existingUrlSet);
     const allResults = searchResponses
       .flatMap((res) => res.organic || [])
       .filter((r: any) => {
-        if (!r.link || seenUrls.has(r.link)) return false;
+        const link = String(r.link || '').trim();
+        if (!link || seenUrls.has(link)) return false;
 
-        const lowerUrl = r.link.toLowerCase();
+        const lowerUrl = link.toLowerCase();
         const lowerTitle = String(r.title || '').toLowerCase();
 
         // 기술 블로그 도메인 및 AI 코딩 툴 키워드 1차 코드 레벨 차단
         if (BLOCKED_DOMAINS.some((domain) => lowerUrl.includes(domain))) return false;
         if (BLOCKED_WORDS.some((word) => lowerTitle.includes(word))) return false;
 
-        seenUrls.add(r.link);
+        seenUrls.add(link);
         return true;
       })
       .map((r: any) => ({
@@ -213,7 +230,7 @@ export async function GET(request: Request) {
 
     if (allResults.length === 0) {
       return NextResponse.json(
-        { error: '검색 결과가 0건입니다. 다시 시도해주세요.' },
+        { error: '새로운 검색 결과가 없습니다. 잠시 후 다시 시도해주세요.' },
         { status: 200 }
       );
     }
@@ -228,7 +245,9 @@ export async function GET(request: Request) {
     const uniqueMap = new Map<string, any>();
     for (const item of [...parsed1, ...parsed2]) {
       const cleanUrl = String(item.source_url || '').trim();
-      if (!cleanUrl || !item.problem_summary || uniqueMap.has(cleanUrl)) continue;
+      if (!cleanUrl || existingUrlSet.has(cleanUrl) || !item.problem_summary || uniqueMap.has(cleanUrl)) {
+        continue;
+      }
 
       uniqueMap.set(cleanUrl, {
         category: String(item.category || '기타'),
@@ -258,9 +277,4 @@ export async function GET(request: Request) {
     console.error(error);
     return NextResponse.json({ error: error.message || '수집 중 오류 발생' }, { status: 500 });
   }
-}
-
-async function batch2LengthCheck(batch: any[]) {
-  if (batch.length === 0) return [];
-  return extractPainPointsBatch(batch);
 }
