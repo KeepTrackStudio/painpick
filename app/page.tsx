@@ -894,6 +894,11 @@ export default function Home() {
                   <PainPointCard
                     item={item}
                     isCopied={copiedId === item.id}
+                    copiedLabel={
+                      copyNotice?.isProQuality
+                        ? '✅ Pro Plan 보고서 복사 완료!'
+                        : '✅ Free Plan 보고서 복사 완료!'
+                    }
                     isBookmarked={bookmarkedIds.includes(item.id)}
                     onToggleBookmark={toggleBookmark}
                     onCopyPrompt={handleCopyPrompt}
@@ -1031,11 +1036,11 @@ export default function Home() {
               {copyNotice.isProQuality ? (
                 <>
                   <p className="font-bold text-emerald-400">
-                    ✅ PRO 풀스펙 개발 개요서 프롬프트 복사 완료!
+                    ✅ Pro Plan 보고서 복사 완료!
                   </p>
                   {userPlan !== 'pro' && (
                     <p className="mt-1 text-slate-400">
-                      오늘 남은 고퀄리티 무료 횟수:{' '}
+                      오늘 남은 Pro 체험 횟수:{' '}
                       <strong className="text-amber-300">
                         {copyNotice.remaining}회
                       </strong>{' '}
@@ -1046,10 +1051,10 @@ export default function Home() {
               ) : (
                 <>
                   <p className="font-bold text-slate-200">
-                    📋 기본(라이트) 요약 프롬프트가 복사되었습니다.
+                    ✅ Free Plan 보고서 복사 완료!
                   </p>
                   <p className="mt-1 text-slate-400">
-                    오늘 무료 고퀄리티({DAILY_FREE_PRO_LIMIT}회)를 모두 사용했습니다.
+                    오늘 무료 Pro 체험({DAILY_FREE_PRO_LIMIT}회)을 모두 사용했습니다.
                   </p>
                   {userPlan !== 'pro' && (
                     <button
