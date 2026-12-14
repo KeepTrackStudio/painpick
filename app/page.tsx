@@ -210,28 +210,19 @@ export default function Home() {
   };
 
   const handleCopyPrompt = async (item: PainPoint | ClusteredPainPoint) => {
-    const result = generatePromptWithQuota(item, userPlan);
-
-    if (result.status === 'locked') {
-      alert(
-        `무료 PRO 프롬프트 체험(${FREE_TRIAL_LIMIT}회)을 모두 사용하셨습니다.\nPRO 멤버십으로 업그레이드하고 풀스펙 PRD·코드 프롬프트를 무제한으로 받아보세요!`
-      );
-      setIsPricingOpen(true);
-      return;
-    }
+    const result = generatePromptByPlan(item, userPlan);
 
     try {
       await navigator.clipboard.writeText(result.promptText);
       setCopiedId(item.id);
-      setTimeout(() => setCopiedId(null), 2000);
+      setCopyNotice({
+        isProQuality: result.isProQuality,
+        remaining: result.remainingDailyPro,
+      });
 
-      if (userPlan !== 'pro') {
-        const msg =
-          result.remainingFree > 0
-            ? `✅ PRO 풀스펙 프롬프트가 복사되었습니다! (남은 무료 체험: ${result.remainingFree}회)`
-            : `✅ 마지막 무료 PRO 프롬프트가 복사되었습니다! 다음부터는 PRO 플랜이 필요합니다.`;
-        alert(msg);
-      }
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
     } catch {
       alert('클립보드 복사에 실패했습니다.');
     }
@@ -775,6 +766,20 @@ export default function Home() {
                   #{selectedKeyword} ✕
                 </button>
               )}
+
+              {/* 무료 유저일 때 일일 고퀄리티 프롬프트 잔여 횟수 및 Pro 유도 버튼 */}
+              {userPlan !== 'pro' && (
+                <button
+                  onClick={() => setIsPricingOpen(true)}
+                  className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500 hover:text-slate-950"
+                >
+                  <span>
+                    {getRemainingDailyProCount() > 0
+                      ? `✨ 오늘 고퀄리티 프롬프트 ${getRemainingDailyProCount()}/${DAILY_FREE_PRO_LIMIT}회 남음`
+                      : '👑 Pro 플랜으로 무제한 풀스펙 프롬프트 복사하기 →'}
+                  </span>
+                </button>
+              )}
             </div>
 
             <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900 p-1 text-xs">
@@ -1017,6 +1022,58 @@ export default function Home() {
           </footer>
         </main>
       </div>
+
+      {/* 프롬프트 복사 완료 플로팅 토스트 안내 */}
+      {copyNotice && (
+        <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-2xl border border-slate-700 bg-slate-900/95 p-4 shadow-2xl backdrop-blur-md">
+          <div className="flex items-start justify-between gap-3">
+            <div className="text-xs leading-relaxed text-slate-200">
+              {copyNotice.isProQuality ? (
+                <>
+                  <p className="font-bold text-emerald-400">
+                    ✅ PRO 풀스펙 개발 개요서 프롬프트 복사 완료!
+                  </p>
+                  {userPlan !== 'pro' && (
+                    <p className="mt-1 text-slate-400">
+                      오늘 남은 고퀄리티 무료 횟수:{' '}
+                      <strong className="text-amber-300">
+                        {copyNotice.remaining}회
+                      </strong>{' '}
+                      (매일 자정 초기화)
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="font-bold text-slate-200">
+                    📋 기본(라이트) 요약 프롬프트가 복사되었습니다.
+                  </p>
+                  <p className="mt-1 text-slate-400">
+                    오늘 무료 고퀄리티({DAILY_FREE_PRO_LIMIT}회)를 모두 사용했습니다.
+                  </p>
+                  {userPlan !== 'pro' && (
+                    <button
+                      onClick={() => {
+                        setCopyNotice(null);
+                        setIsPricingOpen(true);
+                      }}
+                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 transition hover:bg-amber-400"
+                    >
+                      👑 Pro 플랜으로 무제한 프롬프트 복사하기 →
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+            <button
+              onClick={() => setCopyNotice(null)}
+              className="text-xs text-slate-500 hover:text-slate-300"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
