@@ -56,24 +56,33 @@ export default function PricingModal({
     }
 
     setSubmitting(true);
-    const { error } = await supabase.from('user_plans').upsert(
-      {
-        user_id: user.id,
-        email: user.email.toLowerCase(),
-        plan: 'pending',
-        depositor_name: depositorName.trim() || user.email.split('@')[0],
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id' }
-    );
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-    setSubmitting(false);
+      const res = await fetch('/api/upgrade-request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token
+            ? { Authorization: `Bearer ${session.access_token}` }
+            : {}),
+        },
+        body: JSON.stringify({ depositorName }),
+      });
 
-    if (!error) {
-      onPlanUpdated('pending');
-      alert('Pro 업그레이드 신청이 접수되었습니다! 입금 확인 후 즉시 승인됩니다.');
-    } else {
+      const result = await res.json();
+      if (result.success) {
+        onPlanUpdated('pending');
+        alert('Pro 업그레이드 신청이 접수되었습니다! 입금 확인 후 즉시 승인됩니다.');
+      } else {
+        alert('신청 실패: ' + (result.error || '다시 시도해 주세요.'));
+      }
+    } catch {
       alert('신청 처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -215,6 +224,58 @@ export default function PricingModal({
                     onChange={(e) => setDepositorName(e.target.value)}
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
                   />
+
+                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                    신청 시{' '}
+                    <a
+                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
+                    >
+                      이용약관·개인정보처리방침 및 환불 규정
+                    </a>
+                    에 동의한 것으로 간주됩니다.
+                  </p>
+
+                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                    신청 시{' '}
+                    <a
+                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
+                    >
+                      이용약관·개인정보처리방침 및 환불 규정
+                    </a>
+                    에 동의한 것으로 간주됩니다.
+                  </p>
+
+                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                    신청 시{' '}
+                    <a
+                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
+                    >
+                      이용약관·개인정보처리방침 및 환불 규정
+                    </a>
+                    에 동의한 것으로 간주됩니다.
+                  </p>
+
+                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                    신청 시{' '}
+                    <a
+                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
+                    >
+                      이용약관·개인정보처리방침 및 환불 규정
+                    </a>
+                    에 동의한 것으로 간주됩니다.
+                  </p>
 
                   <button
                     type="submit"

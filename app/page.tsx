@@ -821,6 +821,38 @@ export default function Home() {
                 {AFFILIATE_ADS.bottom.ctaText}
               </span>
             </a>
+
+            <div className="mt-6 flex flex-col items-center justify-between gap-2 text-xs text-slate-500 sm:flex-row">
+              <div>© 2026 KeepTrackStudio · PainPick KR</div>
+              <div className="flex items-center gap-3">
+                <a
+                  href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-slate-300"
+                >
+                  이용약관
+                </a>
+                <span>·</span>
+                <a
+                  href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-slate-300"
+                >
+                  개인정보처리방침
+                </a>
+                <span>·</span>
+                <a
+                  href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-slate-400 transition hover:text-amber-300"
+                >
+                  환불규정
+                </a>
+              </div>
+            </div>
           </footer>
         </main>
       </div>
