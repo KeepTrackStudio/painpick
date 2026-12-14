@@ -3,6 +3,9 @@
 import { KeywordStat } from '@/types/painpoint';
 import { CHART_COLORS } from '@/utils/clustering';
 
+const POLICY_URL =
+  'https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047';
+
 interface TopicAnalyticsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -10,6 +13,8 @@ interface TopicAnalyticsDrawerProps {
   keywordStats: KeywordStat[];
   selectedKeyword: string | null;
   onSelectKeyword: (keyword: string | null) => void;
+  userPlan: 'free' | 'pending' | 'pro';
+  onOpenPricing: () => void;
 }
 
 export default function TopicAnalyticsDrawer({
@@ -19,6 +24,8 @@ export default function TopicAnalyticsDrawer({
   keywordStats,
   selectedKeyword,
   onSelectKeyword,
+  userPlan,
+  onOpenPricing,
 }: TopicAnalyticsDrawerProps) {
   if (!isOpen) return null;
 
@@ -34,14 +41,14 @@ export default function TopicAnalyticsDrawer({
 
       {/* 우측 슬라이드 드로어 */}
       <div className="flex h-full w-full max-w-sm flex-col justify-between border-l border-slate-800 bg-slate-900 p-6 shadow-2xl">
-        <div className="overflow-y-auto">
+        <div className="overflow-y-auto pr-1">
           <div className="mb-5 flex items-center justify-between border-b border-slate-800 pb-4">
             <div>
               <h2 className="text-base font-bold text-white">
-                📊 토픽별 수요 점유율
+                ☰ 전체 메뉴 &amp; 토픽 분석
               </h2>
               <p className="text-xs text-slate-400">
-                항목을 클릭하면 해당 토픽만 필터링됩니다.
+                토픽 필터링, 멤버십 안내 및 약관을 확인하세요.
               </p>
             </div>
             <button
@@ -50,6 +57,40 @@ export default function TopicAnalyticsDrawer({
             >
               ✕ 닫기
             </button>
+          </div>
+
+          {/* 멤버십 / 플랜 업그레이드 바로가기 카드 */}
+          <div className="mb-5 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-slate-950 to-indigo-950/30 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold text-amber-300">
+                  {userPlan === 'pro'
+                    ? '👑 PRO 멤버십 이용 중'
+                    : userPlan === 'pending'
+                    ? '⏳ PRO 승인 대기 중'
+                    : '👑 PainPick KR Pro 플랜'}
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-300">
+                  {userPlan === 'pro'
+                    ? '모든 프리미엄 기능과 뉴스레터가 활성화되었습니다.'
+                    : '매일 아침 TOP 3 브리핑 & 프롬프트 무제한 복사'}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenPricing();
+                }}
+                className="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
+              >
+                {userPlan === 'pro' ? '플랜 확인' : '업그레이드'}
+              </button>
+            </div>
+          </div>
+
+          {/* 섹션 제목 */}
+          <div className="mb-2 text-xs font-bold text-slate-300">
+            📊 토픽별 수요 점유율
           </div>
 
           {selectedKeyword && (
@@ -109,7 +150,7 @@ export default function TopicAnalyticsDrawer({
                 </div>
               </div>
 
-              <div className="mt-5 space-y-2">
+              <div className="mt-4 space-y-2 pb-4">
                 {keywordStats.map((stat, idx) => {
                   const ratio = Math.round((stat.count / totalCount) * 100);
                   const isSelected = selectedKeyword === stat.name;
@@ -147,8 +188,39 @@ export default function TopicAnalyticsDrawer({
           )}
         </div>
 
-        <div className="border-t border-slate-800 pt-4 text-center text-[11px] text-slate-500">
-          KeepTrackStudio Demand Analytics
+        {/* 메뉴 하단 법적 고지 및 약관 고정 영역 */}
+        <div className="border-t border-slate-800 pt-4 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
+            <a
+              href={POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white hover:underline"
+            >
+              이용약관
+            </a>
+            <span className="text-slate-700">·</span>
+            <a
+              href={POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-white hover:underline"
+            >
+              개인정보처리방침
+            </a>
+            <span className="text-slate-700">·</span>
+            <a
+              href={POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-300 hover:text-amber-200 hover:underline"
+            >
+              환불규정
+            </a>
+          </div>
+          <div className="mt-2 text-[11px] text-slate-500">
+            © 2026 KeepTrackStudio
+          </div>
         </div>
       </div>
     </div>

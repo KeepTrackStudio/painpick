@@ -162,6 +162,20 @@ export default function Home() {
 
   useEffect(() => {
     fetchPainPoints();
+
+    // 1분(60초)마다 최신 수집 데이터를 자동으로 불러옵니다 (백그라운드 무음 갱신)
+    const intervalId = setInterval(async () => {
+      const { data, error } = await supabase
+        .from('pain_points')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        setItems(data);
+      }
+    }, 60 * 1000);
+
+    return () => clearInterval(intervalId);
   }, []);
 
   const handleCollectNow = async () => {
@@ -307,7 +321,7 @@ export default function Home() {
               onClick={() => setIsAnalyticsOpen(true)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
             >
-              <span>📊 토픽 분석</span>
+              <span>☰ 메뉴</span>
               {selectedKeyword && (
                 <span className="rounded-full bg-indigo-600 px-1.5 py-0.2 text-[10px] text-white">
                   ON
@@ -315,13 +329,15 @@ export default function Home() {
               )}
             </button>
 
-            <button
-              onClick={handleCollectNow}
-              disabled={collecting}
-              className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {collecting ? '수집 중...' : '+ 새로 수집'}
-            </button>
+            {isAdmin && (
+              <button
+                onClick={handleCollectNow}
+                disabled={collecting}
+                className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {collecting ? '수집 중...' : '+ 새로 수집'}
+              </button>
+            )}
 
             {/* 구글 로그인 / 프로필 버튼 */}
             {user ? (
@@ -367,7 +383,7 @@ export default function Home() {
         onPlanUpdated={setUserPlan}
       />
 
-      {/* 토픽별 수요 점유율 슬라이드 드로어 */}
+      {/* 전체 메뉴 & 토픽별 수요 점유율 슬라이드 드로어 */}
       <TopicAnalyticsDrawer
         isOpen={isAnalyticsOpen}
         onClose={() => setIsAnalyticsOpen(false)}
@@ -375,6 +391,8 @@ export default function Home() {
         keywordStats={keywordStats}
         selectedKeyword={selectedKeyword}
         onSelectKeyword={setSelectedKeyword}
+        userPlan={userPlan}
+        onOpenPricing={() => setIsPricingOpen(true)}
       />
 
       {/* 메인 2단 레이아웃 */}
@@ -444,6 +462,36 @@ export default function Home() {
                 ? '로그인됨 · 찜한 아이템이 계정에 안전하게 동기화됩니다.'
                 : 'Google 로그인 시 찜한 아이템이 모든 기기에 동기화됩니다.'}
             </p>
+
+            {/* 법적 고지 및 약관 링크 (첫 화면 좌측 고정 노출) */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
+              <a
+                href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:text-white hover:underline"
+              >
+                이용약관
+              </a>
+              <span className="text-slate-700">·</span>
+              <a
+                href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-slate-300 underline-offset-2 hover:text-white hover:underline"
+              >
+                개인정보처리방침
+              </a>
+              <span className="text-slate-700">·</span>
+              <a
+                href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-amber-300/90 underline-offset-2 hover:text-amber-200 hover:underline"
+              >
+                환불규정
+              </a>
+            </div>
           </div>
         </aside>
 
