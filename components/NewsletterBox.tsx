@@ -61,16 +61,13 @@ export default function NewsletterBox({ user }: NewsletterBoxProps) {
     if (!trimmed || !trimmed.includes('@')) return;
 
     setStatus('loading');
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('subscribers')
       .delete()
-      .eq('email', trimmed)
-      .select();
+      .eq('email', trimmed);
 
     if (error) {
       setStatus('error');
-    } else if (!data || data.length === 0) {
-      setStatus('not_found');
     } else {
       setStatus('unsubscribed');
       if (user?.email?.toLowerCase() === trimmed) setIsSubscribedUser(false);
