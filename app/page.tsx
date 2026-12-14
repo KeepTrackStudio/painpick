@@ -18,7 +18,6 @@ import NewsletterBox from '@/components/NewsletterBox';
 import AdminStatsModal from '@/components/AdminStatsModal';
 import PricingModal from '@/components/PricingModal';
 
-// 🔐 본인 구글 계정 이메일을 입력하면 로그인 시 관리자 통계 버튼이 자동으로 나타납니다
 const ADMIN_EMAIL = 'oyc2902@gmail.com';
 const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
 
@@ -42,7 +41,6 @@ export default function Home() {
 
   const isAdmin = user?.email === ADMIN_EMAIL;
 
-  // 구글 로그인 상태 감지
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
@@ -57,7 +55,6 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // 로그인 여부에 따라 클라우드(DB) 또는 로컬스토리지에서 찜 목록 로드
   useEffect(() => {
     const loadBookmarks = async () => {
       if (user) {
@@ -81,7 +78,6 @@ export default function Home() {
     loadBookmarks();
   }, [user]);
 
-  // 로그인 유저의 Free / Pending / Pro 등급 로드
   useEffect(() => {
     const loadUserPlan = async () => {
       if (!user) {
@@ -164,7 +160,6 @@ export default function Home() {
   useEffect(() => {
     fetchPainPoints();
 
-    // 1분(60초)마다 최신 수집 데이터를 자동으로 불러옵니다 (백그라운드 무음 갱신)
     const intervalId = setInterval(async () => {
       const { data, error } = await supabase
         .from('pain_points')
@@ -276,7 +271,6 @@ export default function Home() {
     );
   });
 
-  // ③ 검색 결과 요약용 카테고리 분포 및 총 유사 불만 합계
   const searchCategoryBreakdown = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const counts = new Map<string, number>();
@@ -293,50 +287,48 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* 상단 헤더 */}
+      {/* 상단 헤더 (높이 슬림화) */}
       <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/30">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white shadow-lg shadow-indigo-500/30">
               P
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-white">
+                <h1 className="text-lg font-bold tracking-tight text-white">
                   PainPick <span className="text-xs font-medium text-indigo-400">KR</span>
                 </h1>
-                <span className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                <span className="hidden rounded-full border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-300 sm:inline-block">
                   by <strong className="text-indigo-400">KeepTrackStudio</strong>
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="hidden text-[11px] text-slate-400 md:block">
                 유사 불만 자동 클러스터링 &amp; 1인 개발 아이템 발굴 보드
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* 관리자 본인 로그인 시에만 보이는 통계 버튼 */}
             {isAdmin && (
               <button
                 onClick={() => setIsAdminOpen(true)}
-                className="rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-slate-950"
+                className="rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-slate-950"
               >
                 📈 수익/구독 통계
               </button>
             )}
 
-            {/* Free / Pro 멤버십 안내 버튼 */}
             <button
               onClick={() => setIsPricingOpen(true)}
-              className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500 hover:text-slate-950"
+              className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500 hover:text-slate-950"
             >
               {userPlan === 'pro' ? '👑 PRO 멤버' : '👑 Pro 플랜'}
             </button>
 
             <button
               onClick={() => setIsAnalyticsOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
             >
               <span>☰ 메뉴</span>
               {selectedKeyword && (
@@ -350,15 +342,14 @@ export default function Home() {
               <button
                 onClick={handleCollectNow}
                 disabled={collecting}
-                className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {collecting ? '수집 중...' : '+ 새로 수집'}
               </button>
             )}
 
-            {/* 구글 로그인 / 프로필 버튼 */}
             {user ? (
-              <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5">
+              <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1">
                 <span className="max-w-[110px] truncate text-xs font-medium text-slate-200">
                   {user.user_metadata?.full_name || user.email?.split('@')[0]}
                 </span>
@@ -372,7 +363,7 @@ export default function Home() {
             ) : (
               <button
                 onClick={handleGoogleLogin}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white px-3 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-200"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-200"
               >
                 <span>G</span>
                 <span>Google 로그인</span>
@@ -382,7 +373,6 @@ export default function Home() {
         </div>
       </header>
 
-      {/* 관리자 전용 통계 모달 */}
       {isAdmin && (
         <AdminStatsModal
           isOpen={isAdminOpen}
@@ -390,7 +380,6 @@ export default function Home() {
         />
       )}
 
-      {/* Free / Pro 멤버십 안내 및 신청 모달 */}
       <PricingModal
         isOpen={isPricingOpen}
         onClose={() => setIsPricingOpen(false)}
@@ -400,7 +389,6 @@ export default function Home() {
         onPlanUpdated={setUserPlan}
       />
 
-      {/* 전체 메뉴 & 토픽별 수요 점유율 슬라이드 드로어 */}
       <TopicAnalyticsDrawer
         isOpen={isAnalyticsOpen}
         onClose={() => setIsAnalyticsOpen(false)}
@@ -412,10 +400,10 @@ export default function Home() {
         onOpenPricing={() => setIsPricingOpen(true)}
       />
 
-      {/* 메인 2단 레이아웃: 전체 폭 max-w-[1440px]로 확장하여 메인 탐색 공간 확보 */}
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:items-start">
-        {/* ① 좌측 사이드바: 폭을 lg:w-64(256px)로 슬림화하고 내부 여백 압축 */}
-        <aside className="w-full shrink-0 space-y-3 lg:sticky lg:top-20 lg:w-64">
+      {/* 메인 2단 레이아웃 */}
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 py-4 sm:px-6 lg:flex-row lg:items-start">
+        {/* 좌측 사이드바 (lg:w-64 유지, break-keep로 줄바꿈 자연스럽게 처리) */}
+        <aside className="w-full shrink-0 space-y-3 break-keep lg:sticky lg:top-16 lg:w-64">
           <div className="rounded-xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-900 p-3.5 shadow-lg shadow-indigo-950/20 transition hover:border-indigo-400">
             <div className="mb-2 flex items-center justify-between">
               <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wide text-indigo-300">
@@ -448,9 +436,9 @@ export default function Home() {
 
               <ul className="mt-2.5 space-y-1 border-t border-slate-800/80 pt-2 text-[11px] text-slate-300">
                 {AFFILIATE_ADS.sidebarMain.highlights.slice(0, 2).map((point) => (
-                  <li key={point} className="flex items-center gap-1.5 truncate">
+                  <li key={point} className="flex items-start gap-1.5">
                     <span className="text-emerald-400">✓</span>
-                    <span className="truncate">{point}</span>
+                    <span className="leading-snug">{point}</span>
                   </li>
                 ))}
               </ul>
@@ -478,8 +466,7 @@ export default function Home() {
                 : 'Google 로그인 시 찜 목록이 동기화됩니다.'}
             </p>
 
-            {/* 법적 고지 및 약관 링크 */}
-            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-800/80 pt-2 text-[10px] text-slate-400">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-800/80 pt-2 text-[10px] text-slate-400">
               <a
                 href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
                 target="_blank"
@@ -510,36 +497,35 @@ export default function Home() {
           </div>
         </aside>
 
-        {/* 우측 메인 콘텐츠 영역 (가로 폭 극대화) */}
+        {/* 우측 메인 콘텐츠 영역 */}
         <main className="min-w-0 flex-1">
-          {/* ③ 대형 검색창 & 검색 결과 메타데이터(카테고리 + 유사 불만 수) 영역 */}
-          <section className="mb-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5">
+          {/* 검색창 & 필터 바 (컴팩트 높이로 첫 화면 문제 목록 노출 확보) */}
+          <section className="mb-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-slate-400">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
                 🔍
               </span>
               <input
                 type="text"
-                placeholder="어떤 분야의 불편함을 찾으시나요? (불만사항, 토픽, 카테고리, 툴 아이디어 검색...)"
+                placeholder="불편함, 토픽, 카테고리, 툴 아이디어 검색..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 py-3.5 pl-11 pr-20 text-sm text-white placeholder-slate-500 shadow-inner transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-base"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-10 pr-20 text-sm text-white placeholder-slate-500 shadow-inner transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700"
                 >
                   초기화
                 </button>
               )}
             </div>
 
-            {/* 검색어 입력 시: 카테고리 분포 & 유사 불만 수 요약 바 표시 */}
             {searchQuery.trim() !== '' && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-950/30 px-3.5 py-2.5 text-xs">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-950/30 px-3 py-2 text-xs">
                 <span className="font-bold text-indigo-300">
-                  ‘{searchQuery}’ 검색 결과 {filteredClusters.length}개 그룹
+                  ‘{searchQuery}’ {filteredClusters.length}개 그룹
                 </span>
                 <span className="rounded-md bg-rose-500/20 px-2 py-0.5 font-bold text-rose-300">
                   🔥 유사 불만 총 {totalSearchSimilarMentions}건
@@ -562,15 +548,14 @@ export default function Home() {
               </div>
             )}
 
-            {/* 카테고리 + 유료의향 + 찜 목록 필터 바 */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                     selectedCategory === cat
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                      ? 'bg-indigo-600 text-white shadow-sm'
                       : 'bg-slate-950 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                   }`}
                 >
@@ -582,9 +567,9 @@ export default function Home() {
 
               <button
                 onClick={() => setOnlyPaidIntent((prev) => !prev)}
-                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
                   onlyPaidIntent
-                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25'
+                    ? 'bg-amber-500 text-slate-950 shadow-sm'
                     : 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
                 }`}
               >
@@ -602,9 +587,9 @@ export default function Home() {
 
               <button
                 onClick={() => setOnlyBookmarked((prev) => !prev)}
-                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
                   onlyBookmarked
-                    ? 'bg-yellow-400 text-slate-950 shadow-md shadow-yellow-400/25'
+                    ? 'bg-yellow-400 text-slate-950 shadow-sm'
                     : 'border border-slate-700 bg-slate-950 text-slate-300 hover:border-yellow-400/50 hover:text-yellow-300'
                 }`}
               >
@@ -622,51 +607,52 @@ export default function Home() {
             </div>
           </section>
 
-          {/* ② AI 추천 TOP 3: TOP 1 강조 + TOP 2~3 컴팩트 배치 + 상세 페이지 링크 */}
+          {/* 🏆 AI 추천 TOP 3: 전체 높이 약 15% 축소 + TOP 1 강조 유지 */}
           {!loading && top3GoldenItems.length > 0 && (
-            <section className="mb-8 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-indigo-500/10 p-4 sm:p-5">
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="flex items-center gap-2 text-base font-extrabold text-amber-300">
+            <section className="mb-5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-indigo-500/10 p-3.5 sm:p-4">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-amber-300 sm:text-base">
                     🏆 AI 추천 오늘의 황금 아이템 TOP 3
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    유료 결제 의향과 반복 수요 빈도를 종합한 핵심 추천 · 카드 클릭 시 상세 분석으로 이동합니다.
-                  </p>
+                  <span className="hidden text-[11px] text-slate-400 md:inline">
+                    · 유료의향 및 반복수요 종합 랭킹
+                  </span>
                 </div>
+                <span className="text-[11px] text-slate-400">
+                  클릭 시 상세 분석 이동 →
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                {/* TOP 1: 좌측 7컬럼 강조 히어로 카드 */}
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+                {/* TOP 1: 좌측 7컬럼 강조 유지 (내부 패딩 및 높이 슬림화) */}
                 {top3GoldenItems[0] && (
-                  <div className="flex flex-col justify-between rounded-xl border border-amber-500/40 bg-slate-950/90 p-5 shadow-lg lg:col-span-7">
+                  <div className="flex flex-col justify-between rounded-xl border border-amber-500/40 bg-slate-950/90 p-3.5 shadow-md lg:col-span-7">
                     <div>
-                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md bg-amber-500 px-2 py-0.5 text-xs font-black text-slate-950">
-                            🥇 TOP 1
+                      <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[11px] font-black text-slate-950">
+                          🥇 TOP 1
+                        </span>
+                        <span className="rounded bg-indigo-500/15 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
+                          {top3GoldenItems[0].category}
+                        </span>
+                        {top3GoldenItems[0].clusterCount > 1 && (
+                          <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300">
+                            🔥 {top3GoldenItems[0].clusterCount}건 중복수요
                           </span>
-                          <span className="rounded bg-indigo-500/15 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
-                            {top3GoldenItems[0].category}
+                        )}
+                        {top3GoldenItems[0].hasPaidIntentInCluster && (
+                          <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                            💰 유료의향
                           </span>
-                          {top3GoldenItems[0].clusterCount > 1 && (
-                            <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300">
-                              🔥 {top3GoldenItems[0].clusterCount}건 중복수요
-                            </span>
-                          )}
-                          {top3GoldenItems[0].hasPaidIntentInCluster && (
-                            <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                              💰 유료의향
-                            </span>
-                          )}
-                        </div>
+                        )}
                       </div>
 
                       <Link
                         href={`/painpoints/${top3GoldenItems[0].id}`}
                         className="group block"
                       >
-                        <p className="mb-2.5 text-base font-extrabold leading-snug text-slate-100 transition group-hover:text-amber-300">
+                        <p className="mb-2 line-clamp-2 text-sm font-extrabold leading-snug text-slate-100 transition group-hover:text-amber-300 sm:text-[15px]">
                           “
                           {top3GoldenItems[0].problem_summary.replace(
                             '[💰유료의향] ',
@@ -674,8 +660,8 @@ export default function Home() {
                           )}
                           ”
                         </p>
-                        <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-                          <p className="line-clamp-2 text-xs leading-relaxed text-emerald-300">
+                        <div className="mb-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
+                          <p className="line-clamp-1 text-xs text-emerald-300">
                             💡 {top3GoldenItems[0].tool_idea}
                           </p>
                         </div>
@@ -685,66 +671,64 @@ export default function Home() {
                     <div className="flex items-center gap-2">
                       <Link
                         href={`/painpoints/${top3GoldenItems[0].id}`}
-                        className="flex-1 rounded-lg bg-amber-500 py-2 text-center text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
+                        className="flex-1 rounded-lg bg-amber-500 py-1.5 text-center text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
                       >
                         상세 분석 보기 →
                       </Link>
                       <button
                         onClick={() => handleCopyPrompt(top3GoldenItems[0])}
-                        className={`rounded-lg border px-3 py-2 text-xs font-bold transition ${
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                           copiedId === top3GoldenItems[0].id
                             ? 'border-emerald-500 bg-emerald-600 text-white'
                             : 'border-amber-500/30 bg-amber-500/15 text-amber-300 hover:bg-amber-500 hover:text-slate-950'
                         }`}
                       >
                         {copiedId === top3GoldenItems[0].id
-                          ? '✅ 복사됨!'
-                          : '📋 프롬프트 복사'}
+                          ? '✅ 복사됨'
+                          : '📋 프롬프트'}
                       </button>
                     </div>
                   </div>
                 )}
 
                 {/* TOP 2~3: 우측 5컬럼 컴팩트 서브 카드 */}
-                <div className="flex flex-col justify-between gap-3 lg:col-span-5">
+                <div className="flex flex-col justify-between gap-2.5 lg:col-span-5">
                   {top3GoldenItems.slice(1, 3).map((topItem, index) => (
                     <Link
                       key={topItem.id}
                       href={`/painpoints/${topItem.id}`}
-                      className="group flex flex-1 flex-col justify-between rounded-xl border border-amber-500/20 bg-slate-950/75 p-3.5 transition hover:border-amber-400/60 hover:bg-slate-950"
+                      className="group flex flex-1 flex-col justify-center rounded-xl border border-amber-500/20 bg-slate-950/75 px-3.5 py-2.5 transition hover:border-amber-400/60 hover:bg-slate-950"
                     >
-                      <div>
-                        <div className="mb-1.5 flex items-center justify-between gap-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-black text-amber-300">
-                              {index === 0 ? '🥈 TOP 2' : '🥉 TOP 3'}
-                            </span>
-                            <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
-                              {topItem.category}
-                            </span>
-                            {topItem.clusterCount > 1 && (
-                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
-                                🔥 {topItem.clusterCount}건
-                              </span>
-                            )}
-                            {topItem.hasPaidIntentInCluster && (
-                              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                                💰 유료의향
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] font-semibold text-amber-400 opacity-80 group-hover:opacity-100">
-                            상세 →
+                      <div className="mb-1 flex items-center justify-between gap-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                            {index === 0 ? '🥈 TOP 2' : '🥉 TOP 3'}
                           </span>
+                          <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
+                            {topItem.category}
+                          </span>
+                          {topItem.clusterCount > 1 && (
+                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                              🔥 {topItem.clusterCount}건
+                            </span>
+                          )}
+                          {topItem.hasPaidIntentInCluster && (
+                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                              💰 유료의향
+                            </span>
+                          )}
                         </div>
-
-                        <p className="mb-1 line-clamp-1 text-sm font-bold text-slate-100 group-hover:text-amber-300">
-                          “{topItem.problem_summary.replace('[💰유료의향] ', '')}”
-                        </p>
-                        <p className="line-clamp-1 text-xs text-emerald-300/90">
-                          💡 {topItem.tool_idea}
-                        </p>
+                        <span className="text-[11px] font-semibold text-amber-400 opacity-80 group-hover:opacity-100">
+                          상세 →
+                        </span>
                       </div>
+
+                      <p className="line-clamp-1 text-xs font-bold text-slate-100 group-hover:text-amber-300 sm:text-[13px]">
+                        “{topItem.problem_summary.replace('[💰유료의향] ', '')}”
+                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-[11px] text-emerald-300/90">
+                        💡 {topItem.tool_idea}
+                      </p>
                     </Link>
                   ))}
                 </div>
@@ -752,8 +736,8 @@ export default function Home() {
             </section>
           )}
 
-          {/* 활성 필터 & 뷰 전환 */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
+          {/* 활성 필터 & 뷰 전환 (상단 여백 축소로 첫 화면 문제 카드 바로 노출) */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 sm:text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span>
                 총 <span className="font-bold text-indigo-400">{filteredClusters.length}</span>개 핵심 문제 그룹
@@ -811,7 +795,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 순수 콘텐츠 피드 */}
+          {/* 실제 문제 카드 피드 */}
           {loading ? (
             <div className="py-20 text-center text-slate-400">데이터를 분석 및 클러스터링 중...</div>
           ) : filteredClusters.length === 0 ? (
@@ -893,8 +877,7 @@ export default function Home() {
               })}
             </div>
           ) : (
-            /* 사이드바 축소로 넓어진 가로 공간을 활용해 xl에서 3열 배치 */
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filteredClusters.map((item, idx) => (
                 <Fragment key={item.id}>
                   <PainPointCard
@@ -961,7 +944,7 @@ export default function Home() {
             </div>
           )}
 
-          {/* 우측 메인 피드 최하단 푸터형 미니 제휴 카드 */}
+          {/* 하단 푸터 */}
           <footer className="mt-10 border-t border-slate-800/80 pt-6">
             <a
               href={AFFILIATE_ADS.bottom.url}
