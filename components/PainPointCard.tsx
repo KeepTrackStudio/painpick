@@ -8,6 +8,7 @@ import { trackAdClick } from '@/utils/tracking';
 interface PainPointCardProps {
   item: ClusteredPainPoint;
   isCopied: boolean;
+  copiedLabel?: string;
   isBookmarked: boolean;
   onToggleBookmark: (id: string) => void;
   onCopyPrompt: (item: ClusteredPainPoint) => void;
@@ -17,6 +18,7 @@ interface PainPointCardProps {
 export default function PainPointCard({
   item,
   isCopied,
+  copiedLabel,
   isBookmarked,
   onToggleBookmark,
   onCopyPrompt,
@@ -112,7 +114,7 @@ export default function PainPointCard({
           }`}
         >
           {isCopied
-            ? '✅ AI MVP 개요서 프롬프트 복사 완료!'
+            ? copiedLabel || '✅ 보고서 복사 완료!'
             : '📋 AI 개발 개요서 프롬프트 복사'}
         </button>
 
@@ -160,7 +162,7 @@ export default function PainPointCard({
                       className="line-clamp-1 block text-[11px] text-slate-400 hover:text-indigo-400"
                       title={rel.source_title}
                     >
-                      • {rel.source_title}
+                      - {rel.source_title}
                     </a>
                   </li>
                 ))}
