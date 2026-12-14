@@ -180,7 +180,11 @@ export default function PainPointDetailPage() {
                 : 'bg-indigo-600 text-white hover:bg-indigo-500'
             }`}
           >
-            {copied ? '✅ 프롬프트 복사됨' : '📋 프롬프트 복사'}
+            {copied
+              ? lastCopiedIsPro
+                ? '✅ Pro Plan 보고서 복사 완료!'
+                : '✅ Free Plan 보고서 복사 완료!'
+              : '📋 프롬프트 복사'}
           </button>
         </div>
       </header>
@@ -265,7 +269,9 @@ export default function PainPointDetailPage() {
               }`}
             >
               {copied
-                ? '✅ 클립보드에 AI 개발 개요서 프롬프트가 복사되었습니다!'
+                ? lastCopiedIsPro
+                  ? '✅ Pro Plan 보고서 복사 완료!'
+                  : '✅ Free Plan 보고서 복사 완료!'
                 : '📋 AI 개발 개요서(PRD) & 프로토타입 프롬프트 복사하기'}
             </button>
           </div>
@@ -276,8 +282,7 @@ export default function PainPointDetailPage() {
               {!lastCopiedIsPro && userPlan !== 'pro' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 text-amber-300">
                   <span>
-                    📋 일일 무료 고퀄리티({DAILY_FREE_PRO_LIMIT}회)를 소진하여{' '}
-                    <strong>기본 요약 프롬프트</strong>로 복사되었습니다.
+                    ✅ <strong>Free Plan 보고서 복사 완료!</strong> (일일 무료 Pro 체험 {DAILY_FREE_PRO_LIMIT}회 소진)
                   </span>
                   <Link
                     href="/"
