@@ -1,7 +1,8 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { User } from '@supabase/supabase-js';
+import { supabase } from '@/utils/supabase';
 import { ClusteredPainPoint, PainPoint } from '@/types/painpoint';
 import { AFFILIATE_ADS } from '@/config/affiliates';
 import {
@@ -13,15 +14,14 @@ import { trackAdClick } from '@/utils/tracking';
 import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
 import PainPointCard from '@/components/PainPointCard';
 import NewsletterBox from '@/components/NewsletterBox';
+import AdminStatsModal from '@/components/AdminStatsModal';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
+// 🔐 본인 구글 계정 이메일을 입력하면 로그인 시 관리자 통계 버튼이 자동으로 나타납니다
+const ADMIN_EMAIL = 'oyc2902@gmail.com';
 const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
 
 export default function Home() {
+  const [user, setUser] = useState<User | null>(null);
   const [items, setItems] = useState<PainPoint[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
@@ -34,29 +34,90 @@ export default function Home() {
   const [collecting, setCollecting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
 
-  // 로컬스토리지에서 찜 목록 불러오기
+  const isAdmin = user?.email === ADMIN_EMAIL;
+
+  // 구글 로그인 상태 감지 및 찜 목록 동기화
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(BOOKMARK_STORAGE_KEY);
-      if (saved) setBookmarkedIds(JSON.parse(saved));
-    } catch {
-      // ignore storage error
-    }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const toggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((item) => item !== id)
-        : [...prev, id];
+  // 로그인 여부에 따라 클라우드(DB) 또는 로컬스토리지에서 찜 목록 로드
+  useEffect(() => {
+    const loadBookmarks = async () => {
+      if (user) {
+        const { data } = await supabase
+          .from('bookmarks')
+          .select('pain_point_id')
+          .eq('user_id', user.id);
+        if (data) {
+          setBookmarkedIds(data.map((row) => row.pain_point_id));
+        }
+      } else {
+        try {
+          const saved = localStorage.getItem(BOOKMARK_STORAGE_KEY);
+          setBookmarkedIds(saved ? JSON.parse(saved) : []);
+        } catch {
+          setBookmarkedIds([]);
+        }
+      }
+    };
+
+    loadBookmarks();
+  }, [user]);
+
+  const handleGoogleLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setIsAdminOpen(false);
+  };
+
+  const toggleBookmark = async (id: string) => {
+    const exists = bookmarkedIds.includes(id);
+    const next = exists
+      ? bookmarkedIds.filter((item) => item !== id)
+      : [...bookmarkedIds, id];
+
+    setBookmarkedIds(next);
+
+    if (user) {
+      if (exists) {
+        await supabase
+          .from('bookmarks')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('pain_point_id', id);
+      } else {
+        await supabase
+          .from('bookmarks')
+          .insert({ user_id: user.id, pain_point_id: id });
+      }
+    } else {
       try {
         localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(next));
       } catch {
         // ignore
       }
-      return next;
-    });
+    }
   };
 
   const fetchPainPoints = async () => {
@@ -168,7 +229,7 @@ export default function Home() {
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {/* 상단 헤더 */}
       <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/30">
               P
@@ -188,10 +249,20 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* 관리자 본인 로그인 시에만 보이는 통계 버튼 */}
+            {isAdmin && (
+              <button
+                onClick={() => setIsAdminOpen(true)}
+                className="rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-slate-950"
+              >
+                📈 수익/구독 통계
+              </button>
+            )}
+
             <button
               onClick={() => setIsAnalyticsOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
             >
               <span>📊 토픽 분석</span>
               {selectedKeyword && (
@@ -204,13 +275,44 @@ export default function Home() {
             <button
               onClick={handleCollectNow}
               disabled={collecting}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {collecting ? 'AI 대량 수집 중...' : '+ 지금 새로 수집하기'}
+              {collecting ? '수집 중...' : '+ 새로 수집'}
             </button>
+
+            {/* 구글 로그인 / 프로필 버튼 */}
+            {user ? (
+              <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5">
+                <span className="max-w-[110px] truncate text-xs font-medium text-slate-200">
+                  {user.user_metadata?.full_name || user.email?.split('@')[0]}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="text-[11px] text-slate-400 hover:text-rose-400"
+                >
+                  로그아웃
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={handleGoogleLogin}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white px-3 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-200"
+              >
+                <span>G</span>
+                <span>Google 로그인</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
+
+      {/* 관리자 전용 통계 모달 */}
+      {isAdmin && (
+        <AdminStatsModal
+          isOpen={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
+        />
+      )}
 
       {/* 토픽별 수요 점유율 슬라이드 드로어 */}
       <TopicAnalyticsDrawer
@@ -224,7 +326,7 @@ export default function Home() {
 
       {/* 메인 2단 레이아웃 */}
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 lg:flex-row lg:items-start">
-        {/* 좌측 사이드바 — Make 파트너 카드 + 뉴스레터 구독 박스 */}
+        {/* 좌측 사이드바 */}
         <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-24 lg:w-80">
           <div className="rounded-2xl border border-indigo-500/50 bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-900 p-5 shadow-xl shadow-indigo-950/30 transition hover:border-indigo-400">
             <div className="mb-3 flex items-center justify-between">
@@ -271,7 +373,6 @@ export default function Home() {
             </a>
           </div>
 
-          {/* 3번 기능: 매일 아침 황금 아이템 뉴스레터 구독 박스 */}
           <NewsletterBox />
 
           <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
@@ -282,8 +383,9 @@ export default function Home() {
               KeepTrackStudio 제공
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-              비슷한 불편함은 자동으로 묶여{' '}
-              <span className="font-semibold text-rose-400">반복 수요</span>로 표시됩니다.
+              {user
+                ? '로그인됨 · 찜한 아이템이 계정에 안전하게 동기화됩니다.'
+                : 'Google 로그인 시 찜한 아이템이 모든 기기에 동기화됩니다.'}
             </p>
           </div>
         </aside>
@@ -395,7 +497,6 @@ export default function Home() {
                 </span>
               </button>
 
-              {/* 1번 기능: 내 찜 목록 필터 버튼 */}
               <button
                 onClick={() => setOnlyBookmarked((prev) => !prev)}
                 className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
@@ -492,7 +593,7 @@ export default function Home() {
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 py-20 text-center">
               <p className="text-slate-400">조건에 맞는 페인 포인트가 없습니다.</p>
               <p className="mt-1 text-xs text-slate-500">
-                필터를 해제하거나 &apos;+ 지금 새로 수집하기&apos;를 눌러보세요.
+                필터를 해제하거나 &apos;+ 새로 수집&apos;을 눌러보세요.
               </p>
             </div>
           ) : viewMode === 'compact' ? (
@@ -576,7 +677,6 @@ export default function Home() {
                     onSelectKeyword={setSelectedKeyword}
                   />
 
-                  {/* 2번 기능: 피드 3번째 카드 직후(4번째 자리) 네이티브 추천 카드 삽입 */}
                   {idx === 2 && (
                     <div className="flex flex-col justify-between rounded-2xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 p-5 shadow-lg transition hover:border-indigo-400">
                       <div>
