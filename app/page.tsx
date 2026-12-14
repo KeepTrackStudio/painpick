@@ -373,7 +373,7 @@ export default function Home() {
             </a>
           </div>
 
-          <NewsletterBox />
+          <NewsletterBox user={user} />
 
           <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
             <div className="text-[11px] font-medium text-slate-400">
