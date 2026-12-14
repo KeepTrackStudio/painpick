@@ -9,8 +9,8 @@ const PAYMENT_INFO = {
   priceText: '월 4,900원',
   periodText: '30일 이용권 (자동결제 없음)',
   bankName: '토스뱅크',
-  accountNumber: '1000-0000-0000', // ◀ 여기에 실제 토스뱅크 계좌번호 입력
-  accountHolder: '홍길동',          // ◀ 여기에 예금주 성함 입력
+  accountNumber: '1002-8853-0164', // ◀ 여기에 실제 토스뱅크 계좌번호 입력
+  accountHolder: 'ㅇㅇㅊ',          // ◀ 여기에 예금주 성함 입력
 };
 
 interface PricingModalProps {
