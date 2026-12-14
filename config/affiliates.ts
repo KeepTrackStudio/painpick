@@ -1,6 +1,6 @@
 export const AFFILIATE_ADS = {
-  // 좌측 메인 사이드바 최상단 고정 카드 (기존 토픽 차트 자리)
   sidebarMain: {
+    partnerName: 'Make',
     badge: 'PARTNER · 1인 개발 자동화',
     title: '아이디어 발굴 후 데이터 수집·노션 정리는 노코드로 자동화하세요',
     description:
@@ -9,14 +9,25 @@ export const AFFILIATE_ADS = {
     ctaText: 'Make 무료로 시작하기 →',
     url: 'https://www.make.com/en/register?pc=keeptrack',
   },
-  // 프롬프트 복사 버튼 클릭 직후 카드 하단에 나타나는 인라인 추천
   promptAction: {
+    partnerName: 'Make',
     text: '복사한 MVP의 반복 데이터 수집·알림 파이프라인은',
     linkLabel: 'Make 노코드 자동화(무료 시작) →',
     url: 'https://www.make.com/en/register?pc=keeptrack',
   },
-  // 우측 메인 피드 최하단 푸터형 제휴 카드
+  // 피드 중간(4번째 카드 위치)에 자연스럽게 섞이는 네이티브 추천 카드
+  feedNative: {
+    partnerName: 'Make',
+    categoryBadge: '빌더 추천 스택',
+    tag: '#노코드자동화',
+    title: '“크롤링·결제 알림·DB 정리를 백엔드 서버 없이 자동화하고 싶어요”',
+    description:
+      'MVP 단계에서는 백엔드 배치 서버를 직접 짜지 마세요. Make 시각적 워크플로우로 5분 만에 자동화 파이프라인을 붙이고 핵심 기능 개발에만 집중할 수 있습니다.',
+    ctaText: 'Make 무료 계정으로 워크플로우 만들기 →',
+    url: 'https://www.make.com/en/register?pc=keeptrack',
+  },
   bottom: {
+    partnerName: 'Dub',
     badge: 'PARTNER · 런칭 스택',
     title: 'SaaS 출시 후 유입 경로와 전환율 정밀 추적하기',
     description:
