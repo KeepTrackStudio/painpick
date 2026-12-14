@@ -15,6 +15,7 @@ import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
 import PainPointCard from '@/components/PainPointCard';
 import NewsletterBox from '@/components/NewsletterBox';
 import AdminStatsModal from '@/components/AdminStatsModal';
+import PricingModal from '@/components/PricingModal';
 
 // 🔐 본인 구글 계정 이메일을 입력하면 로그인 시 관리자 통계 버튼이 자동으로 나타납니다
 const ADMIN_EMAIL = 'oyc2902@gmail.com';
@@ -22,6 +23,7 @@ const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
+  const [userPlan, setUserPlan] = useState<'free' | 'pending' | 'pro'>('free');
   const [items, setItems] = useState<PainPoint[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
@@ -35,10 +37,11 @@ export default function Home() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isPricingOpen, setIsPricingOpen] = useState(false);
 
   const isAdmin = user?.email === ADMIN_EMAIL;
 
-  // 구글 로그인 상태 감지 및 찜 목록 동기화
+  // 구글 로그인 상태 감지
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
@@ -77,6 +80,29 @@ export default function Home() {
     loadBookmarks();
   }, [user]);
 
+  // 로그인 유저의 Free / Pending / Pro 등급 로드
+  useEffect(() => {
+    const loadUserPlan = async () => {
+      if (!user) {
+        setUserPlan('free');
+        return;
+      }
+      if (user.email === ADMIN_EMAIL) {
+        setUserPlan('pro');
+        return;
+      }
+      const { data } = await supabase
+        .from('user_plans')
+        .select('plan')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      setUserPlan((data?.plan as 'free' | 'pending' | 'pro') || 'free');
+    };
+
+    loadUserPlan();
+  }, [user]);
+
   const handleGoogleLogin = async () => {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -89,6 +115,7 @@ export default function Home() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setIsAdminOpen(false);
+    setUserPlan('free');
   };
 
   const toggleBookmark = async (id: string) => {
@@ -260,6 +287,14 @@ export default function Home() {
               </button>
             )}
 
+            {/* Free / Pro 멤버십 안내 버튼 */}
+            <button
+              onClick={() => setIsPricingOpen(true)}
+              className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500 hover:text-slate-950"
+            >
+              {userPlan === 'pro' ? '👑 PRO 멤버' : '👑 Pro 플랜'}
+            </button>
+
             <button
               onClick={() => setIsAnalyticsOpen(true)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
@@ -313,6 +348,16 @@ export default function Home() {
           onClose={() => setIsAdminOpen(false)}
         />
       )}
+
+      {/* Free / Pro 멤버십 안내 및 신청 모달 */}
+      <PricingModal
+        isOpen={isPricingOpen}
+        onClose={() => setIsPricingOpen(false)}
+        user={user}
+        currentPlan={userPlan}
+        onLoginRequired={handleGoogleLogin}
+        onPlanUpdated={setUserPlan}
+      />
 
       {/* 토픽별 수요 점유율 슬라이드 드로어 */}
       <TopicAnalyticsDrawer
@@ -373,7 +418,11 @@ export default function Home() {
             </a>
           </div>
 
-          <NewsletterBox user={user} />
+          <NewsletterBox
+            user={user}
+            userPlan={userPlan}
+            onOpenPricing={() => setIsPricingOpen(true)}
+          />
 
           <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900 to-indigo-950/30 p-4 text-center">
             <div className="text-[11px] font-medium text-slate-400">
