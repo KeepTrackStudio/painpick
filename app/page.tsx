@@ -26,6 +26,24 @@ interface ClusteredPainPoint extends PainPoint {
   hasPaidIntentInCluster: boolean;
 }
 
+// 🔗 외부 제휴 링크(Affiliate) 설정 영역 — 링크와 문구만 바꾸면 자동 반영됩니다
+const AFFILIATE_ADS = {
+  sidebar: {
+    badge: 'AD · 1인 개발 자동화',
+    title: '고객 피드백 수집부터 노션 정리까지 노코드 자동화',
+    description: 'Make로 반복적인 데이터 수집과 슬랙 알림 워크플로우를 5분 만에 구축해 보세요.',
+    ctaText: 'Make 무료로 시작하기 →',
+    url: 'https://www.make.com/en/register?pc=keeptrack', // 여기에 본인 외부 제휴(Affiliate) 링크를 넣으세요
+  },
+  bottom: {
+    badge: 'AD · 추천 개발 스택',
+    title: '1인 개발자 수익화 필수 툴킷 모음',
+    description: '결제 연동부터 DB·도메인까지, 초기 비용 0원으로 시작하는 마이크로 SaaS 스타터 제휴 링크',
+    ctaText: '툴킷 확인하기 →',
+    url: 'https://supabase.com', // 여기에 본인 외부 제휴(Affiliate) 링크를 넣으세요
+  },
+};
+
 const CATEGORIES = ['전체', '자영업', '직장인', '학생', '쇼핑', '개발', '기타'];
 
 const CHART_COLORS = [
@@ -38,7 +56,6 @@ const CHART_COLORS = [
   '#f97316', // orange
 ];
 
-// 텍스트에서 핵심 행위/대상 토큰 추출 (클러스터링 유사도 판별용)
 function extractCoreTokens(text: string): string[] {
   const stopWords = new Set([
     '유료의향', '일일이', '너무', '귀찮', '힘드네요', '미치겠네요', '방법', '추천',
@@ -65,6 +82,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [hideSidebarAd, setHideSidebarAd] = useState(false);
 
   const fetchPainPoints = async () => {
     setLoading(true);
@@ -132,7 +150,6 @@ export default function Home() {
     }
   };
 
-  // 2번 기능: 유사 페인포인트 자동 클러스터링 & 수요 점수 산출
   const clusteredItems = useMemo<ClusteredPainPoint[]>(() => {
     const clusters: {
       rep: PainPoint;
@@ -145,7 +162,6 @@ export default function Home() {
       let matchedCluster = null;
 
       for (const cluster of clusters) {
-        // 같은 토픽(keyword) 안에서 핵심 단어가 2개 이상 겹치면 동일 수요로 클러스터링
         const sameTopic = (cluster.rep.keyword || '') === (item.keyword || '');
         if (!sameTopic) continue;
 
@@ -177,11 +193,8 @@ export default function Home() {
         const hasPaid = c.members.some((m) =>
           m.problem_summary.includes('유료의향')
         );
-        // 대표 카드는 유료의향이 포함된 항목 우선 선택
         const bestRep =
           c.members.find((m) => m.problem_summary.includes('유료의향')) || c.rep;
-
-        // 황금 아이템 점수 = (반복 수요 건수 * 10) + (유료의향 보너스 25점)
         const score = c.members.length * 10 + (hasPaid ? 25 : 0);
 
         return {
@@ -195,7 +208,6 @@ export default function Home() {
       .sort((a, b) => b.score - a.score);
   }, [items]);
 
-  // 1번 기능: 오늘의 황금 아이템 TOP 3 (점수 기반 최상위 3개)
   const top3GoldenItems = useMemo(() => {
     return [...clusteredItems].slice(0, 3);
   }, [clusteredItems]);
@@ -223,7 +235,6 @@ export default function Home() {
     return [...top6, { name: '기타 토픽', count: restCount }];
   }, [items]);
 
-  // 필터링된 클러스터 목록
   const filteredClusters = clusteredItems.filter((item) => {
     const raw = (item.keyword || '기타').trim();
     const normalizedKeyword = raw.length > 15 ? item.category || '기타' : raw;
@@ -249,7 +260,6 @@ export default function Home() {
     setExpandedClusters((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // SVG 도넛 차트 계산
   const totalCount = items.length || 1;
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
@@ -292,7 +302,7 @@ export default function Home() {
       {/* 메인 2단 레이아웃 */}
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 lg:flex-row lg:items-start">
         {/* 좌측 수요 분석 사이드바 */}
-        <aside className="w-full shrink-0 space-y-5 lg:sticky lg:top-24 lg:w-80">
+        <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-24 lg:w-80">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-100">
@@ -395,14 +405,48 @@ export default function Home() {
               KeepTrackStudio 제공
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-              비슷한 불편함은 자동으로 묶여 <span className="text-rose-400 font-semibold">반복 수요</span>로 표시됩니다.
+              비슷한 불편함은 자동으로 묶여 <span className="font-semibold text-rose-400">반복 수요</span>로 표시됩니다.
             </p>
           </div>
+
+          {/* ① 좌측 사이드바 최하단 미니 제휴 카드 (흐름 방해 없는 고정 위치) */}
+          {!hideSidebarAd && (
+            <div className="relative rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5 transition hover:border-indigo-500/40">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                  {AFFILIATE_ADS.sidebar.badge}
+                </span>
+                <button
+                  onClick={() => setHideSidebarAd(true)}
+                  title="광고 닫기"
+                  className="text-[11px] text-slate-500 hover:text-slate-300"
+                >
+                  ✕
+                </button>
+              </div>
+              <a
+                href={AFFILIATE_ADS.sidebar.url}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                className="group block"
+              >
+                <div className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">
+                  {AFFILIATE_ADS.sidebar.title}
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  {AFFILIATE_ADS.sidebar.description}
+                </p>
+                <div className="mt-2 text-[11px] font-semibold text-indigo-400 group-hover:underline">
+                  {AFFILIATE_ADS.sidebar.ctaText}
+                </div>
+              </a>
+            </div>
+          )}
         </aside>
 
         {/* 우측 메인 콘텐츠 영역 */}
         <main className="min-w-0 flex-1">
-          {/* 🏆 1번 기능: 오늘의 황금 아이템 TOP 3 큐레이션 보드 */}
+          {/* 🏆 오늘의 황금 아이템 TOP 3 큐레이션 보드 */}
           {!loading && top3GoldenItems.length > 0 && (
             <section className="mb-8 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-indigo-500/10 p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -517,7 +561,7 @@ export default function Home() {
             />
           </div>
 
-          {/* 활성 필터 & 뷰 전환(카드 뷰 vs 한 줄 스캔 뷰) */}
+          {/* 활성 필터 & 뷰 전환 */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
             <div className="flex flex-wrap items-center gap-2">
               <span>
@@ -544,7 +588,6 @@ export default function Home() {
               )}
             </div>
 
-            {/* 카드 뷰 / 한 줄 스캔 뷰 전환 버튼 */}
             <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900 p-1 text-xs">
               <button
                 onClick={() => setViewMode('card')}
@@ -569,7 +612,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 데이터 리스트 영역 */}
+          {/* 순수 콘텐츠 피드 (중간에 광고 없음!) */}
           {loading ? (
             <div className="py-20 text-center text-slate-400">데이터를 분석 및 클러스터링 중...</div>
           ) : filteredClusters.length === 0 ? (
@@ -580,7 +623,6 @@ export default function Home() {
               </p>
             </div>
           ) : viewMode === 'compact' ? (
-            /* ⚡ 한 줄 빠른 스캔 뷰 */
             <div className="space-y-2.5">
               {filteredClusters.map((item) => {
                 const isCopied = copiedId === item.id;
@@ -638,7 +680,6 @@ export default function Home() {
               })}
             </div>
           ) : (
-            /* 🃏 클러스터링 카드 뷰 */
             <div className="grid gap-5 md:grid-cols-2">
               {filteredClusters.map((item) => {
                 const rawTag = (item.keyword || '').trim();
@@ -687,12 +728,10 @@ export default function Home() {
                         </span>
                       </div>
 
-                      {/* 요약된 불만사항 */}
                       <h2 className="mb-3 text-base font-bold leading-snug text-slate-100">
                         “{item.problem_summary.replace('[💰유료의향] ', '')}”
                       </h2>
 
-                      {/* 추천 툴 아이디어 박스 */}
                       <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5">
                         <div className="mb-1 text-xs font-bold text-emerald-400">
                           💡 추천 해결 툴 아이디어
@@ -703,7 +742,6 @@ export default function Home() {
                       </div>
                     </div>
 
-                    {/* 하단 액션 영역: 프롬프트 복사 + 클러스터 원문 펼쳐보기 */}
                     <div className="space-y-3 border-t border-slate-800/80 pt-3">
                       <button
                         onClick={() => handleCopyPrompt(item)}
@@ -764,6 +802,33 @@ export default function Home() {
               })}
             </div>
           )}
+
+          {/* ② 우측 메인 피드 최하단 푸터형 미니 제휴 카드 (탐색 완료 후 자연스러운 전환) */}
+          <footer className="mt-10 border-t border-slate-800/80 pt-6">
+            <a
+              href={AFFILIATE_ADS.bottom.url}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3.5 transition hover:border-indigo-500/40 hover:bg-slate-900/80 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                    {AFFILIATE_ADS.bottom.badge}
+                  </span>
+                  <span className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">
+                    {AFFILIATE_ADS.bottom.title}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  {AFFILIATE_ADS.bottom.description}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-indigo-400 transition group-hover:bg-indigo-600 group-hover:text-white">
+                {AFFILIATE_ADS.bottom.ctaText}
+              </span>
+            </a>
+          </footer>
         </main>
       </div>
     </div>
