@@ -321,9 +321,21 @@ export default function Home() {
                 <h1 className="text-lg font-bold tracking-tight text-white">
                   PainPick <span className="text-xs font-medium text-indigo-400">KR</span>
                 </h1>
-                <span className="hidden rounded-full border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-300 sm:inline-block">
+                <a
+                  href="https://keeptrackstudio.github.io/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group hidden rounded-full border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-300 transition hover:border-indigo-500/60 hover:text-white sm:inline-block"
+                >
                   by <strong className="text-indigo-400">KeepTrackStudio</strong>
-                </span>
+                  <span
+                    aria-hidden
+                    className="ml-0.5 inline-block text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-indigo-300"
+                  >
+                    ↗
+                  </span>
+                  <span className="sr-only">소개 보기 (새 창)</span>
+                </a>
               </div>
               <p className="hidden text-[11px] text-slate-400 md:block">
                 유사 불만 자동 클러스터링 &amp; 1인 개발 아이템 발굴 보드
@@ -1027,7 +1039,19 @@ export default function Home() {
             </a>
 
             <div className="mt-6 flex flex-col items-center justify-between gap-2 text-xs text-slate-500 sm:flex-row">
-              <div>© 2026 KeepTrackStudio · PainPick KR</div>
+              <div>
+                © 2026{" "}
+                <a
+                  href="https://keeptrackstudio.github.io/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-slate-400 underline decoration-slate-700 underline-offset-2 transition hover:text-white hover:decoration-slate-400"
+                >
+                  KeepTrackStudio <span aria-hidden>↗</span>
+                  <span className="sr-only">소개 (새 창)</span>
+                </a>{" "}
+                · PainPick KR
+              </div>
               <div className="flex items-center gap-3">
                 <a
                   href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
