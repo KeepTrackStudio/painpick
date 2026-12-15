@@ -18,6 +18,7 @@ interface PricingModalProps {
   onClose: () => void;
   user: User | null;
   currentPlan: 'free' | 'pending' | 'pro';
+  proExpiresAt?: string | null;
   onLoginRequired: () => void;
   onPlanUpdated: (newPlan: 'free' | 'pending' | 'pro') => void;
 }
@@ -27,6 +28,7 @@ export default function PricingModal({
   onClose,
   user,
   currentPlan,
+  proExpiresAt,
   onLoginRequired,
   onPlanUpdated,
 }: PricingModalProps) {
@@ -176,8 +178,24 @@ export default function PricingModal({
                   G Google 로그인 후 Pro 신청하기
                 </button>
               ) : currentPlan === 'pro' ? (
-                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2.5 text-center text-xs font-bold text-emerald-300">
-                  👑 현재 Pro 멤버십 이용 중입니다
+                <div className="space-y-1 rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-center text-xs font-bold text-emerald-300">
+                  <div>👑 현재 Pro 멤버십 이용 중입니다</div>
+                  {proExpiresAt && (
+                    <div className="text-[11px] font-medium text-emerald-200/80">
+                      남은 기간:{' '}
+                      <strong className="text-white">
+                        {Math.max(
+                          1,
+                          Math.ceil(
+                            (new Date(proExpiresAt).getTime() - Date.now()) /
+                              (1000 * 60 * 60 * 24)
+                          )
+                        )}
+                        일
+                      </strong>{' '}
+                      ({new Date(proExpiresAt).toLocaleDateString('ko-KR')} 만료)
+                    </div>
+                  )}
                 </div>
               ) : currentPlan === 'pending' ? (
                 <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/15 p-3 text-center text-xs text-amber-200">

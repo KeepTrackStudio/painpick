@@ -30,6 +30,7 @@ const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [userPlan, setUserPlan] = useState<'free' | 'pending' | 'pro'>('free');
+  const [proExpiresAt, setProExpiresAt] = useState<string | null>(null);
   const [items, setItems] = useState<PainPoint[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
@@ -119,9 +120,11 @@ export default function Home() {
           })
           .eq('user_id', user.id);
 
+        setProExpiresAt(null);
         setUserPlan('free');
       } else {
         setUserPlan((data?.plan as 'free' | 'pending' | 'pro') || 'free');
+        setProExpiresAt(data?.pro_expires_at ?? null);
       }
     };
 
@@ -404,6 +407,7 @@ export default function Home() {
         onClose={() => setIsPricingOpen(false)}
         user={user}
         currentPlan={userPlan}
+        proExpiresAt={proExpiresAt}
         onLoginRequired={handleGoogleLogin}
         onPlanUpdated={setUserPlan}
       />
