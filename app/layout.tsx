@@ -13,6 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://painpick.vercel.app'),
   title: {
     default: 'PainPick KR | 한국 시장 불편함 데이터 & 1인 개발 아이템 발굴',
     template: '%s | PainPick KR',
