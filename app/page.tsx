@@ -100,11 +100,29 @@ export default function Home() {
       }
       const { data } = await supabase
         .from('user_plans')
-        .select('plan')
+        .select('plan, pro_expires_at')
         .eq('user_id', user.id)
         .maybeSingle();
 
-      setUserPlan((data?.plan as 'free' | 'pending' | 'pro') || 'free');
+      if (
+        data?.plan === 'pro' &&
+        data?.pro_expires_at &&
+        new Date(data.pro_expires_at) <= new Date()
+      ) {
+        // 30일 이용권 만료 시 자동으로 free 강등
+        await supabase
+          .from('user_plans')
+          .update({
+            plan: 'free',
+            pro_expires_at: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', user.id);
+
+        setUserPlan('free');
+      } else {
+        setUserPlan((data?.plan as 'free' | 'pending' | 'pro') || 'free');
+      }
     };
 
     loadUserPlan();

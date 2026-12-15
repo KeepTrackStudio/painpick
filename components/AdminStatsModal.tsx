@@ -18,6 +18,9 @@ interface UserPlanRow {
   email: string;
   plan: 'free' | 'pending' | 'pro';
   depositor_name: string | null;
+  pro_expires_at?: string | null;
+  pro_used_at?: string | null;
+  pro_used_action?: string | null;
   updated_at: string;
 }
 
@@ -72,9 +75,20 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
   }, [isOpen]);
 
   const handleChangePlan = async (userId: string, email: string, nextPlan: 'free' | 'pro') => {
+    const now = new Date();
+    const expiresAt =
+      nextPlan === 'pro'
+        ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() // 정확히 30일 타이머 시작
+        : null;
+
     const { error } = await supabase
       .from('user_plans')
-      .update({ plan: nextPlan, updated_at: new Date().toISOString() })
+      .update({
+        plan: nextPlan,
+        pro_expires_at: expiresAt,
+        ...(nextPlan === 'pro' ? { pro_used_at: null, pro_used_action: null } : {}),
+        updated_at: now.toISOString(),
+      })
       .eq('user_id', userId);
 
     if (!error) {
@@ -88,6 +102,14 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
     } else {
       alert('등급 변경 중 오류가 발생했습니다.');
     }
+  };
+
+  const getRemainingDaysLabel = (expiresAt?: string | null) => {
+    if (!expiresAt) return null;
+    const diffMs = new Date(expiresAt).getTime() - Date.now();
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    if (diffDays <= 0) return '만료됨';
+    return `D-${diffDays}`;
   };
 
   if (!isOpen) return null;
@@ -156,7 +178,7 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
               </div>
             </div>
 
-            {/* 멤버십 신청 및 등급 관리 (원클릭 승인) */}
+            {/* 멤버십 신청 및 등급 관리 (원클릭 승인 + 30일 만료/환불여부 표시) */}
             <div>
               <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-amber-300">
                 👑 멤버십 신청 및 회원 등급 관리
@@ -166,57 +188,85 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
                   아직 플랜 신청 또는 등록된 회원이 없습니다.
                 </p>
               ) : (
-                <div className="max-h-52 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                  {userPlans.map((u) => (
-                    <div
-                      key={u.user_id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 px-3 py-2 text-xs"
-                    >
-                      <div>
+                <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                  {userPlans.map((u) => {
+                    const remainingLabel = getRemainingDaysLabel(u.pro_expires_at);
+                    return (
+                      <div
+                        key={u.user_id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 px-3 py-2.5 text-xs"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-slate-200">{u.email}</span>
+                            {u.plan === 'pro' && (
+                              <>
+                                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                                  PRO {remainingLabel ? `(${remainingLabel})` : ''}
+                                </span>
+                                {u.pro_used_at ? (
+                                  <span
+                                    title={`사용일시: ${new Date(u.pro_used_at).toLocaleString('ko-KR')}`}
+                                    className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                                  >
+                                    사용완료 ({u.pro_used_action || '이용됨'})
+                                  </span>
+                                ) : (
+                                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                    미사용 (환불가능)
+                                  </span>
+                                )}
+                              </>
+                            )}
+                            {u.plan === 'pending' && (
+                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                                입금확인 대기
+                              </span>
+                            )}
+                            {u.plan === 'free' && (
+                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                                FREE
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                            {u.depositor_name && (
+                              <span>
+                                입금자명: <strong className="text-slate-200">{u.depositor_name}</strong>
+                              </span>
+                            )}
+                            {u.plan === 'pro' && u.pro_expires_at && (
+                              <span>
+                                · 만료일:{' '}
+                                <strong className="text-slate-300">
+                                  {new Date(u.pro_expires_at).toLocaleDateString('ko-KR')}
+                                </strong>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-slate-200">{u.email}</span>
-                          {u.plan === 'pro' && (
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                              PRO
-                            </span>
-                          )}
-                          {u.plan === 'pending' && (
-                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
-                              입금확인 대기
-                            </span>
-                          )}
-                          {u.plan === 'free' && (
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                              FREE
-                            </span>
+                          {u.plan !== 'pro' ? (
+                            <button
+                              onClick={() => handleChangePlan(u.user_id, u.email, 'pro')}
+                              className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+                            >
+                              ✓ Pro 승인 (30일)
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleChangePlan(u.user_id, u.email, 'free')}
+                              className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] text-slate-400 hover:border-rose-500 hover:text-rose-300"
+                            >
+                              Free로 변경
+                            </button>
                           )}
                         </div>
-                        {u.depositor_name && (
-                          <div className="mt-0.5 text-[11px] text-slate-400">
-                            입금자명: <strong className="text-slate-200">{u.depositor_name}</strong>
-                          </div>
-                        )}
                       </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {u.plan !== 'pro' ? (
-                          <button
-                            onClick={() => handleChangePlan(u.user_id, u.email, 'pro')}
-                            className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
-                          >
-                            ✓ Pro 승인
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleChangePlan(u.user_id, u.email, 'free')}
-                            className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] text-slate-400 hover:border-rose-500 hover:text-rose-300"
-                          >
-                            Free로 변경
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

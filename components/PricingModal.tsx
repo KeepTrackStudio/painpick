@@ -143,11 +143,11 @@ export default function PricingModal({
                   추천
                 </span>
               </div>
-              <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl font-extrabold text-white">
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                <span className="whitespace-nowrap text-2xl font-extrabold text-white">
                   {PAYMENT_INFO.priceText}
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="whitespace-nowrap text-[11px] text-slate-400">
                   / {PAYMENT_INFO.periodText}
                 </span>
               </div>
@@ -224,45 +224,6 @@ export default function PricingModal({
                     onChange={(e) => setDepositorName(e.target.value)}
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
                   />
-
-                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
-                    신청 시{' '}
-                    <a
-                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
-                    >
-                      이용약관·개인정보처리방침 및 환불 규정
-                    </a>
-                    에 동의한 것으로 간주됩니다.
-                  </p>
-
-                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
-                    신청 시{' '}
-                    <a
-                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
-                    >
-                      이용약관·개인정보처리방침 및 환불 규정
-                    </a>
-                    에 동의한 것으로 간주됩니다.
-                  </p>
-
-                  <p className="text-center text-[11px] leading-relaxed text-slate-400">
-                    신청 시{' '}
-                    <a
-                      href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
-                    >
-                      이용약관·개인정보처리방침 및 환불 규정
-                    </a>
-                    에 동의한 것으로 간주됩니다.
-                  </p>
 
                   <p className="text-center text-[11px] leading-relaxed text-slate-400">
                     신청 시{' '}
