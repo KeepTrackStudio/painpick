@@ -341,6 +341,13 @@ export default function Home() {
               </button>
             )}
 
+            <Link
+              href="/blog"
+              className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white"
+            >
+              📝 인사이트 블로그
+            </Link>
+
             <button
               onClick={() => setIsPricingOpen(true)}
               className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500 hover:text-slate-950"
