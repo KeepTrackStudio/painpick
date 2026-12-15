@@ -17,6 +17,7 @@ import {
   generatePromptByPlan,
   getRemainingDailyProCount,
 } from '@/utils/promptGenerator';
+import { recordProUsage } from '@/utils/proUsage';
 import TopicAnalyticsDrawer from '@/components/TopicAnalyticsDrawer';
 import PainPointCard from '@/components/PainPointCard';
 import NewsletterBox from '@/components/NewsletterBox';
@@ -214,6 +215,9 @@ export default function Home() {
 
     try {
       await navigator.clipboard.writeText(result.promptText);
+      if (userPlan === 'pro') {
+        recordProUsage('prompt_copy');
+      }
       setCopiedId(item.id);
       setCopyNotice({
         isProQuality: result.isProQuality,

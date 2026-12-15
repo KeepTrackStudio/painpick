@@ -12,6 +12,7 @@ import {
   DAILY_FREE_PRO_LIMIT,
   generatePromptByPlan,
 } from '@/utils/promptGenerator';
+import { recordProUsage } from '@/utils/proUsage';
 
 const ADMIN_EMAIL = 'oyc2902@gmail.com';
 
@@ -100,6 +101,9 @@ export default function PainPointDetailPage() {
 
     try {
       await navigator.clipboard.writeText(result.promptText);
+      if (userPlan === 'pro') {
+        recordProUsage('prompt_copy');
+      }
       setLastCopiedIsPro(result.isProQuality);
       setCopied(true);
       setTimeout(() => setCopied(false), 5000);
