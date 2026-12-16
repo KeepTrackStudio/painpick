@@ -30,6 +30,25 @@ const ADMIN_EMAIL = 'oyc2902@gmail.com';
 const PAGE_SIZE = 24;
 const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
 
+// KeepTrackStudio의 다른 도구 (제품 간 상호 링크)
+const STUDIO_TOOLS = [
+  {
+    name: 'SellerPass',
+    description: '구매대행·위탁판매 셀러용 엑셀 변환',
+    href: 'https://seller-pass.vercel.app/',
+  },
+  {
+    name: 'SheetFlow',
+    description: 'PDF 표를 엑셀·CSV로 변환',
+    href: 'https://sheetflow-olive.vercel.app/',
+  },
+  {
+    name: 'TaxMate',
+    description: '홈택스 자료 공제 분류·부가세 계산',
+    href: 'https://taxmate-jet.vercel.app/',
+  },
+];
+
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [userPlan, setUserPlan] = useState<'free' | 'pending' | 'pro'>('free');
@@ -1080,6 +1099,47 @@ export default function Home() {
 
           {/* 하단 푸터 */}
           <footer className="mt-10 border-t border-[#E4E1D8] pt-6">
+            {/* KeepTrackStudio의 다른 도구 */}
+            <section aria-label="KeepTrackStudio의 다른 도구" className="mb-8">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#A03A17]">
+                  KeepTrackStudio의 다른 도구
+                </h2>
+                <a
+                  href="https://keeptrackstudio.github.io/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-[#6E6A5E] transition hover:text-[#191817]"
+                >
+                  공식 사이트에서 전체 제품 보기 <span aria-hidden>↗</span>
+                  <span className="sr-only">(새 창)</span>
+                </a>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-3">
+                {STUDIO_TOOLS.map((tool) => (
+                  <li key={tool.name}>
+                    <a
+                      href={tool.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-md border border-[#E4E1D8] bg-white px-4 py-3 transition hover:border-[#B3401E]"
+                    >
+                      <span className="flex items-center justify-between text-sm font-bold text-[#191817]">
+                        {tool.name}
+                        <span aria-hidden className="text-[#A03A17]">
+                          ↗
+                        </span>
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[#767264]">
+                        {tool.description}
+                      </span>
+                      <span className="sr-only">(새 창)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             <div className="flex flex-col items-center justify-between gap-2 text-xs text-[#767264] sm:flex-row">
               <div>
                 © 2026{" "}
