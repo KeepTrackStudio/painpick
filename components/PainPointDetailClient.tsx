@@ -322,6 +322,32 @@ export default function PainPointDetailClient({ cluster, relatedClusters }: Prop
             </div>
           </section>
         )}
+
+        {/* 4. 후원 안내 */}
+        <footer className="flex flex-col items-center justify-between gap-3 border-t border-[#E4E1D8] pt-6 text-xs text-[#767264] sm:flex-row">
+          <p>
+            © 2026{" "}
+            <a
+              href="https://keeptrackstudio.github.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#6E6A5E] underline decoration-[#D2CEC2] underline-offset-2 transition hover:text-[#191817]"
+            >
+              KeepTrackStudio <span aria-hidden>↗</span>
+              <span className="sr-only">소개 (새 창)</span>
+            </a>{" "}
+            · PainPick KR
+          </p>
+          <a
+            href="https://buymeacoffee.com/keeptrackstudio"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4C9A8] bg-[#FBF3E4] px-3.5 py-1.5 text-xs font-bold text-[#8A5A1F] transition hover:border-[#C99A5B] hover:bg-[#F7E8D0] hover:text-[#6E4514]"
+          >
+            ☕ 커피 한 잔 후원하기 <span aria-hidden>↗</span>
+            <span className="sr-only">(새 창)</span>
+          </a>
+        </footer>
       </main>
     </div>
   );

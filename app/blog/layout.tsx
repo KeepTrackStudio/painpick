@@ -40,13 +40,22 @@ export default function BlogLayout({
       <footer className="border-t border-[#E4E1D8]">
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-[#767264]">
           <span>© 2026 KeepTrackStudio · PainPick KR</span>
-          <nav className="flex items-center gap-3 font-medium">
+          <nav className="flex flex-wrap items-center gap-3 font-medium">
             <Link href="/" className="transition hover:text-[#191817]">
               홈
             </Link>
             <Link href="/blog" className="transition hover:text-[#191817]">
               블로그 목록
             </Link>
+            <a
+              href="https://buymeacoffee.com/keeptrackstudio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#E4C9A8] bg-[#FBF3E4] px-3 py-1.5 text-xs font-bold text-[#8A5A1F] transition hover:border-[#C99A5B] hover:bg-[#F7E8D0] hover:text-[#6E4514]"
+            >
+              ☕ 커피 한 잔 후원하기 <span aria-hidden>↗</span>
+              <span className="sr-only">(새 창)</span>
+            </a>
           </nav>
         </div>
       </footer>

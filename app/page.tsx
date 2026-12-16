@@ -1099,6 +1099,17 @@ export default function Home() {
 
           {/* 하단 푸터 */}
           <footer className="mt-10 border-t border-[#E4E1D8] pt-6">
+            <div className="mb-6 flex justify-center sm:justify-start">
+              <a
+                href="https://buymeacoffee.com/keeptrackstudio"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4C9A8] bg-[#FBF3E4] px-3.5 py-1.5 text-xs font-bold text-[#8A5A1F] transition hover:border-[#C99A5B] hover:bg-[#F7E8D0] hover:text-[#6E4514]"
+              >
+                ☕ 커피 한 잔 후원하기 <span aria-hidden>↗</span>
+                <span className="sr-only">(새 창)</span>
+              </a>
+            </div>
 
             <div className="flex flex-col items-center justify-between gap-2 text-xs text-[#767264] sm:flex-row">
               <div>
