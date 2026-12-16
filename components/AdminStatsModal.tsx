@@ -125,54 +125,54 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
   const pendingCount = userPlans.filter((u) => u.plan === 'pending').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between border-b border-slate-800 pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-[#E4E1D8] bg-white p-6 shadow-[0_16px_40px_rgba(25,24,23,0.16)]">
+        <div className="mb-5 flex items-center justify-between border-b border-[#E4E1D8] pb-4">
           <div>
-            <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-300">
+            <span className="rounded bg-[#FBF3EE] px-2 py-0.5 text-[10px] font-bold text-[#A03A17]">
               ADMIN ONLY
             </span>
-            <h2 className="mt-1 text-lg font-extrabold text-white">
-              📈 KeepTrackStudio 수익 · 멤버십 · 구독 통계
+            <h2 className="mt-1 text-lg font-bold text-[#191817]">
+              KeepTrackStudio 수익 · 멤버십 · 구독 통계
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-400 hover:text-white"
+            className="rounded-lg border border-[#E4E1D8] px-2.5 py-1 text-xs text-[#6E6A5E] hover:text-[#191817]"
           >
             ✕ 닫기
           </button>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-400">
+          <div className="py-12 text-center text-sm text-[#6E6A5E]">
             실시간 통계를 불러오는 중...
           </div>
         ) : (
           <div className="space-y-6">
             {/* 요약 카드 4개 */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
-                <div className="text-[11px] text-amber-300">👑 Pro 회원</div>
-                <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="rounded-md border border-[#E3C2B0] bg-[#F7E8E0] p-3.5">
+                <div className="text-[11px] text-[#A03A17]">Pro 회원</div>
+                <div className="mt-1 text-xl font-bold text-[#191817]">
                   {proCount}명
                 </div>
               </div>
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5">
-                <div className="text-[11px] text-rose-300">⏳ 승인 대기</div>
-                <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="rounded-md border border-[#E3C2B0] bg-[#F7E8E0] p-3.5">
+                <div className="text-[11px] text-[#A03A17]">승인 대기</div>
+                <div className="mt-1 text-xl font-bold text-[#191817]">
                   {pendingCount}건
                 </div>
               </div>
-              <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3.5">
-                <div className="text-[11px] text-indigo-300">제휴 링크 클릭</div>
-                <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="rounded-md border border-[#E3C2B0] bg-[#FBF3EE] p-3.5">
+                <div className="text-[11px] text-[#A03A17]">제휴 링크 클릭</div>
+                <div className="mt-1 text-xl font-bold text-[#191817]">
                   {totalClicks}회
                 </div>
               </div>
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
-                <div className="text-[11px] text-emerald-300">뉴스레터 구독자</div>
-                <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="rounded-md border border-[#BCD2C4] bg-[#E7F0EA] p-3.5">
+                <div className="text-[11px] text-[#2F6B4F]">뉴스레터 구독자</div>
+                <div className="mt-1 text-xl font-bold text-[#191817]">
                   {subscribers.length}명
                 </div>
               </div>
@@ -180,66 +180,66 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
 
             {/* 멤버십 신청 및 등급 관리 (원클릭 승인 + 30일 만료/환불여부 표시) */}
             <div>
-              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-                👑 멤버십 신청 및 회원 등급 관리
+              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#A03A17]">
+                멤버십 신청 및 회원 등급 관리
               </h3>
               {userPlans.length === 0 ? (
-                <p className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-500">
+                <p className="rounded-md border border-[#E4E1D8] bg-[#FAF9F6] p-4 text-xs text-[#767264]">
                   아직 플랜 신청 또는 등록된 회원이 없습니다.
                 </p>
               ) : (
-                <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border border-[#E4E1D8] bg-[#FAF9F6] p-3">
                   {userPlans.map((u) => {
                     const remainingLabel = getRemainingDaysLabel(u.pro_expires_at);
                     return (
                       <div
                         key={u.user_id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 px-3 py-2.5 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E4E1D8] bg-[#FAF9F6] px-3 py-2.5 text-xs"
                       >
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-slate-200">{u.email}</span>
+                            <span className="font-semibold text-[#191817]">{u.email}</span>
                             {u.plan === 'pro' && (
                               <>
-                                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                                <span className="rounded bg-[#F7E8E0] px-1.5 py-0.5 text-[10px] font-bold text-[#A03A17]">
                                   PRO {remainingLabel ? `(${remainingLabel})` : ''}
                                 </span>
                                 {u.pro_used_at ? (
                                   <span
                                     title={`사용일시: ${new Date(u.pro_used_at).toLocaleString('ko-KR')}`}
-                                    className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                                    className="rounded bg-[#F1EEE6] px-1.5 py-0.5 text-[10px] font-semibold text-[#45423A]"
                                   >
                                     사용완료 ({u.pro_used_action || '이용됨'})
                                   </span>
                                 ) : (
-                                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                  <span className="rounded bg-[#E7F0EA] px-1.5 py-0.5 text-[10px] font-bold text-[#2F6B4F]">
                                     미사용 (환불가능)
                                   </span>
                                 )}
                               </>
                             )}
                             {u.plan === 'pending' && (
-                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                              <span className="rounded bg-[#F7E8E0] px-1.5 py-0.5 text-[10px] font-bold text-[#A03A17]">
                                 입금확인 대기
                               </span>
                             )}
                             {u.plan === 'free' && (
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                              <span className="rounded bg-[#F1EEE6] px-1.5 py-0.5 text-[10px] text-[#6E6A5E]">
                                 FREE
                               </span>
                             )}
                           </div>
 
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#6E6A5E]">
                             {u.depositor_name && (
                               <span>
-                                입금자명: <strong className="text-slate-200">{u.depositor_name}</strong>
+                                입금자명: <strong className="text-[#191817]">{u.depositor_name}</strong>
                               </span>
                             )}
                             {u.plan === 'pro' && u.pro_expires_at && (
                               <span>
                                 · 만료일:{' '}
-                                <strong className="text-slate-300">
+                                <strong className="text-[#45423A]">
                                   {new Date(u.pro_expires_at).toLocaleDateString('ko-KR')}
                                 </strong>
                               </span>
@@ -251,14 +251,14 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
                           {u.plan !== 'pro' ? (
                             <button
                               onClick={() => handleChangePlan(u.user_id, u.email, 'pro')}
-                              className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+                              className="rounded-lg bg-[#B3401E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#97340F]"
                             >
                               ✓ Pro 승인 (30일)
                             </button>
                           ) : (
                             <button
                               onClick={() => handleChangePlan(u.user_id, u.email, 'free')}
-                              className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] text-slate-400 hover:border-rose-500 hover:text-rose-300"
+                              className="rounded-lg border border-[#E4E1D8] px-2.5 py-1 text-[11px] text-[#6E6A5E] hover:border-[#E3C2B0] hover:text-[#A03A17]"
                             >
                               Free로 변경
                             </button>
@@ -273,11 +273,11 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
 
             {/* 슬롯별 클릭 분포 */}
             <div>
-              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#6E6A5E]">
                 제휴 배너 위치별 클릭 현황
               </h3>
               {clickStats.length === 0 ? (
-                <p className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-500">
+                <p className="rounded-md border border-[#E4E1D8] bg-[#FAF9F6] p-4 text-xs text-[#767264]">
                   아직 기록된 제휴 링크 클릭이 없습니다.
                 </p>
               ) : (
@@ -285,12 +285,12 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
                   {clickStats.map((item) => (
                     <div
                       key={item.slot}
-                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-2.5 text-xs"
+                      className="flex items-center justify-between rounded-md border border-[#E4E1D8] bg-[#FAF9F6] px-4 py-2.5 text-xs"
                     >
-                      <span className="font-medium text-slate-200">
+                      <span className="font-medium text-[#191817]">
                         {slotLabels[item.slot] || item.slot}
                       </span>
-                      <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 font-bold text-indigo-300">
+                      <span className="rounded-full bg-[#FBF3EE] px-2.5 py-0.5 font-bold text-[#A03A17]">
                         {item.count}회
                       </span>
                     </div>
@@ -301,22 +301,22 @@ export default function AdminStatsModal({ isOpen, onClose }: AdminStatsModalProp
 
             {/* 최근 뉴스레터 구독자 목록 */}
             <div>
-              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#6E6A5E]">
                 뉴스레터 수신 등록 목록 ({subscribers.length}명)
               </h3>
               {subscribers.length === 0 ? (
-                <p className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-500">
+                <p className="rounded-md border border-[#E4E1D8] bg-[#FAF9F6] p-4 text-xs text-[#767264]">
                   아직 등록된 구독자가 없습니다.
                 </p>
               ) : (
-                <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-md border border-[#E4E1D8] bg-[#FAF9F6] p-3">
                   {subscribers.map((sub) => (
                     <div
                       key={sub.email}
-                      className="flex items-center justify-between border-b border-slate-800/60 pb-1.5 text-xs last:border-none last:pb-0"
+                      className="flex items-center justify-between border-b border-[#E4E1D8] pb-1.5 text-xs last:border-none last:pb-0"
                     >
-                      <span className="font-medium text-slate-200">{sub.email}</span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="font-medium text-[#191817]">{sub.email}</span>
+                      <span className="text-[11px] text-[#767264]">
                         {new Date(sub.created_at).toLocaleDateString('ko-KR')}
                       </span>
                     </div>
