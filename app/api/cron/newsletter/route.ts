@@ -78,27 +78,27 @@ export async function GET(request: Request) {
       .map((item, idx) => {
         const cleanProblem = item.problem_summary.replace('[💰유료의향] ', '');
         return `
-          <div style="margin-bottom: 16px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #f8fafc;">
+          <div style="margin-bottom: 16px; padding: 16px; border: 1px solid #E4E1D8; border-radius: 8px; background-color: #FAF9F6;">
             <div style="margin-bottom: 6px;">
-              <span style="display: inline-block; padding: 2px 8px; background: #f59e0b; color: #0f172a; font-weight: 800; font-size: 11px; border-radius: 6px;">
+              <span style="display: inline-block; padding: 2px 8px; background: #B3401E; color: #ffffff; font-weight: 800; font-size: 11px; border-radius: 6px;">
                 TOP ${idx + 1}
               </span>
-              <span style="margin-left: 6px; font-size: 12px; color: #6366f1; font-weight: 700;">
+              <span style="margin-left: 6px; font-size: 12px; color: #A03A17; font-weight: 700;">
                 ${item.category}
               </span>
               ${
                 item.hasPaidIntentInCluster
-                  ? `<span style="margin-left: 6px; font-size: 11px; color: #d97706; font-weight: 700;">💰 유료의향 포착</span>`
+                  ? `<span style="margin-left: 6px; font-size: 11px; color: #A03A17; font-weight: 700;">유료의향 포착</span>`
                   : ''
               }
             </div>
-            <h3 style="margin: 6px 0; font-size: 15px; color: #0f172a;">
+            <h3 style="margin: 6px 0; font-size: 15px; color: #191817;">
               “${cleanProblem}”
             </h3>
-            <p style="margin: 6px 0 10px; font-size: 13px; color: #059669; font-weight: 600;">
-              💡 추천 MVP: ${item.tool_idea}
+            <p style="margin: 6px 0 10px; font-size: 13px; color: #45423A; font-weight: 600;">
+              추천 MVP: ${item.tool_idea}
             </p>
-            <a href="${item.source_url}" style="font-size: 12px; color: #4f46e5; text-decoration: none;">
+            <a href="${item.source_url}" style="font-size: 12px; color: #A03A17; text-decoration: none;">
               원문 확인하기 →
             </a>
           </div>
@@ -107,27 +107,27 @@ export async function GET(request: Request) {
       .join('');
 
     const htmlBody = `
-      <div style="max-width: 560px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b;">
-        <div style="padding: 20px; background: #0f172a; border-radius: 14px 14px 0 0; color: #ffffff;">
-          <div style="font-size: 11px; color: #fbbf24; font-weight: 700; letter-spacing: 0.05em;">
+      <div style="max-width: 560px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #191817;">
+        <div style="padding: 20px; background: #191817; border-radius: 8px 8px 0 0; color: #ffffff;">
+          <div style="font-size: 11px; color: #E3C2B0; font-weight: 700; letter-spacing: 0.05em;">
             PAINPICK KR · PRO DAILY BRIEF
           </div>
           <h1 style="margin: 6px 0 0; font-size: 20px;">
-            🏆 ${todayStr} 오늘의 황금 아이템 TOP 3
+            ${todayStr} 오늘의 주목 문제 TOP 3
           </h1>
         </div>
-        <div style="padding: 20px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 14px 14px;">
-          <p style="font-size: 13px; color: #475569; margin-top: 0;">
+        <div style="padding: 20px; border: 1px solid #E4E1D8; border-top: none; border-radius: 0 0 8px 8px;">
+          <p style="font-size: 13px; color: #45423A; margin-top: 0;">
             유료 결제 의향과 반복 수요 빈도를 분석해 오늘 바로 1인 개발로 착수하기 좋은 아이템 3가지를 추렸습니다.
           </p>
           ${itemsHtml}
           <div style="margin-top: 20px; text-align: center;">
             <a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://painpick.vercel.app'}"
-               style="display: inline-block; padding: 12px 24px; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 13px; border-radius: 10px; text-decoration: none;">
+               style="display: inline-block; padding: 12px 24px; background: #191817; color: #ffffff; font-weight: 700; font-size: 13px; border-radius: 6px; text-decoration: none;">
               PainPick KR에서 AI 개발 프롬프트 복사하기
             </a>
           </div>
-          <p style="margin-top: 24px; font-size: 11px; color: #94a3b8; text-align: center;">
+          <p style="margin-top: 24px; font-size: 11px; color: #767264; text-align: center;">
             Built by KeepTrackStudio · 수신 중지는 사이트 좌측 뉴스레터 박스에서 언제든 가능합니다.
           </p>
         </div>
@@ -148,7 +148,7 @@ export async function GET(request: Request) {
         body: JSON.stringify({
           from: process.env.RESEND_FROM_EMAIL || 'PainPick KR <onboarding@resend.dev>',
           to: sub.email,
-          subject: `[PainPick KR] 🏆 ${todayStr} 오늘의 황금 아이템 TOP 3`,
+          subject: `[PainPick KR] ${todayStr} 오늘의 주목 문제 TOP 3`,
           html: htmlBody,
         }),
       });
