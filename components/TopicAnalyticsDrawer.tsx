@@ -192,18 +192,14 @@ export default function TopicAnalyticsDrawer({
         <div className="border-t border-[#E4E1D8] pt-4 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#45423A]">
             <a
-              href={POLICY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/terms"
               className="hover:text-[#191817] hover:underline"
             >
               이용약관
             </a>
             <span className="text-[#45423A]">·</span>
             <a
-              href={POLICY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/privacy"
               className="font-semibold text-[#191817] hover:underline"
             >
               개인정보처리방침

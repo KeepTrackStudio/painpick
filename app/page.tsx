@@ -547,18 +547,14 @@ export default function Home() {
 
             <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 border-t border-[#E4E1D8] pt-2 text-[10px] text-[#6E6A5E]">
               <a
-                href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/terms"
                 className="underline-offset-2 hover:text-[#191817] hover:underline"
               >
                 이용약관
               </a>
               <span className="text-[#45423A]">·</span>
               <a
-                href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/privacy"
                 className="font-semibold text-[#45423A] underline-offset-2 hover:text-[#191817] hover:underline"
               >
                 개인정보처리방침
@@ -1127,18 +1123,14 @@ export default function Home() {
               </div>
               <div className="flex items-center gap-3">
                 <a
-                  href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/terms"
                   className="transition hover:text-[#45423A]"
                 >
                   이용약관
                 </a>
                 <span>·</span>
                 <a
-                  href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/privacy"
                   className="transition hover:text-[#45423A]"
                 >
                   개인정보처리방침

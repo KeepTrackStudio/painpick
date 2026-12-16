@@ -47,6 +47,12 @@ export default function BlogLayout({
             <Link href="/blog" className="transition hover:text-[#191817]">
               블로그 목록
             </Link>
+            <Link href="/terms" className="transition hover:text-[#191817]">
+              이용약관
+            </Link>
+            <Link href="/privacy" className="transition hover:text-[#191817]">
+              개인정보처리방침
+            </Link>
             <a
               href="https://buymeacoffee.com/keeptrackstudio"
               target="_blank"
