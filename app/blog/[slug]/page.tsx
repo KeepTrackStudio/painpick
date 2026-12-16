@@ -49,42 +49,42 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
 
   return (
     <article className="max-w-3xl mx-auto px-4 py-10">
-      <Link href="/blog" className="text-sm text-gray-500 hover:text-gray-800">
+      <Link href="/blog" className="text-sm text-[#767264] hover:text-[#45423A]">
         ← 전체 인사이트 목록으로
       </Link>
 
       <header className="mt-6 mb-8 border-b pb-6">
-        <div className="flex items-center gap-2 text-xs text-blue-600 font-semibold mb-2">
+        <div className="flex items-center gap-2 text-xs text-[#A03A17] font-semibold mb-2">
           <span>{post.category}</span>
           <span>·</span>
-          <time suppressHydrationWarning className="text-gray-500 font-normal">
+          <time suppressHydrationWarning className="text-[#767264] font-normal">
             {new Date(post.published_at).toLocaleDateString('ko-KR')}
           </time>
         </div>
-        <h1 className="text-3xl font-extrabold text-gray-900 leading-tight">{post.title}</h1>
+        <h1 className="text-3xl font-bold text-[#191817] leading-tight">{post.title}</h1>
       </header>
 
       {/* 상단 3줄 핵심 요약 박스 */}
       {formattedSummary && (
-        <div className="bg-slate-50 border-l-4 border-blue-600 p-5 rounded-r-lg mb-8">
-          <p className="text-xs font-bold text-blue-700 uppercase mb-2">핵심 요약</p>
-          <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+        <div className="bg-[#F1EEE6] border-l-4 border-[#B3401E] p-5 rounded-r-lg mb-8">
+          <p className="text-xs font-bold text-[#A03A17] uppercase mb-2">핵심 요약</p>
+          <div className="text-sm text-[#45423A] whitespace-pre-line leading-relaxed">
             {formattedSummary}
           </div>
         </div>
       )}
 
       {/* 마크다운 본문 (Tailwind 기본 리셋 대응용 커스텀 컴포넌트 적용) */}
-      <div className="text-gray-800 leading-relaxed space-y-4">
+      <div className="text-[#45423A] leading-relaxed space-y-4">
         <ReactMarkdown
           components={{
-            h2: ({ ...props }) => <h2 className="text-2xl font-bold text-gray-900 mt-10 mb-4 pb-2 border-b" {...props} />,
-            h3: ({ ...props }) => <h3 className="text-xl font-bold text-gray-900 mt-7 mb-3" {...props} />,
-            p: ({ ...props }) => <p className="text-base leading-7 text-gray-700 my-4" {...props} />,
-            ul: ({ ...props }) => <ul className="list-disc pl-6 my-4 space-y-2 text-gray-700" {...props} />,
+            h2: ({ ...props }) => <h2 className="text-2xl font-bold text-[#191817] mt-10 mb-4 pb-2 border-b" {...props} />,
+            h3: ({ ...props }) => <h3 className="text-xl font-bold text-[#191817] mt-7 mb-3" {...props} />,
+            p: ({ ...props }) => <p className="text-base leading-7 text-[#45423A] my-4" {...props} />,
+            ul: ({ ...props }) => <ul className="list-disc pl-6 my-4 space-y-2 text-[#45423A]" {...props} />,
             li: ({ ...props }) => <li className="leading-7" {...props} />,
-            hr: ({ ...props }) => <hr className="my-8 border-gray-200" {...props} />,
-            strong: ({ ...props }) => <strong className="font-bold text-gray-900" {...props} />,
+            hr: ({ ...props }) => <hr className="my-8 border-[#E4E1D8]" {...props} />,
+            strong: ({ ...props }) => <strong className="font-bold text-[#191817]" {...props} />,
           }}
         >
           {formattedContent}
@@ -92,19 +92,19 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
       </div>
 
       {/* 하단 PainPick 자연 유입 CTA 배너 */}
-      <div className="mt-14 p-6 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl text-white">
-        <p className="text-xs font-semibold uppercase tracking-wider text-blue-100">
+      <div className="mt-14 p-6 rounded-lg bg-[#191817] text-white">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#E3C2B0]">
           PainPick Market Data
         </p>
         <h3 className="text-xl font-bold mt-1">
-          {post.cta_text || '사람들이 진짜 돈 내고 해결하고 싶어 하는 불편함 데이터, 더 찾아보고 싶다면?'}
+          {post.cta_text || '사람들이 해결하고 싶어 하는 불편함 데이터, 더 찾아보고 싶다면?'}
         </h3>
-        <p className="text-sm text-blue-100 mt-2">
+        <p className="text-sm text-[#D8D4C8] mt-2">
           한국 커뮤니티와 시장에서 실시간으로 수집되는 불만 패턴과 검증된 SaaS 아이디어를 무료로 확인해 보세요.
         </p>
         <Link
           href={`/?utm_source=blog&utm_medium=seo&utm_campaign=${post.slug}`}
-          className="inline-block mt-4 bg-white text-blue-700 font-bold text-sm px-5 py-2.5 rounded-lg hover:bg-blue-50 transition"
+          className="inline-block mt-4 bg-white text-[#A03A17] font-bold text-sm px-5 py-2.5 rounded-lg hover:bg-[#F7E8E0] transition"
         >
           PainPick에서 실시간 데이터 둘러보기 →
         </Link>

@@ -85,13 +85,13 @@ export function dedupePainPoints(items: PainPoint[]): PainPoint[] {
 }
 
 export const CHART_COLORS = [
-  '#6366f1', // indigo
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#ec4899', // pink
-  '#06b6d4', // cyan
-  '#8b5cf6', // violet
-  '#f97316', // orange
+  '#B3401E', // accent
+  '#2F6B4F', // deep green
+  '#8A6D3B', // ochre
+  '#4A5D75', // slate blue
+  '#7A5C7E', // muted plum
+  '#5C594F', // warm gray
+  '#96917F', // stone
 ];
 
 export function extractCoreTokens(text: string): string[] {

@@ -1,8 +1,20 @@
 @import "tailwindcss";
 
+/*
+ * PainPick design tokens — editorial data report.
+ * Warm paper base, ink text, one restrained accent (burnt sienna).
+ * Components reference these hex values directly in utility classes;
+ * keep this palette in sync when adjusting.
+ *   paper #FAF9F6 · surface #FFFFFF · soft #F1EEE6
+ *   ink #191817 · body #45423A · muted #6E6A5E · faint #767264
+ *   line #E4E1D8 · line-strong #D2CEC2
+ *   accent #B3401E · accent-dark #97340F · accent-text #A03A17
+ *   accent-soft #F7E8E0 · accent-line #E3C2B0
+ *   success #2F6B4F (semantic only: copied / subscribed states)
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf9f6;
+  --foreground: #191817;
 }
 
 @theme inline {
@@ -12,15 +24,30 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: #e4e1d8;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic",
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: #f7e8e0;
+    color: #191817;
+  }
+
+  :focus-visible {
+    outline: 2px solid #b3401e;
+    outline-offset: 2px;
+  }
 }
