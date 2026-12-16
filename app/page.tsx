@@ -564,30 +564,15 @@ export default function Home() {
                 : 'Google 로그인 시 찜 목록이 동기화됩니다.'}
             </p>
 
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 border-t border-[#E4E1D8] pt-2 text-[10px] text-[#6E6A5E]">
-              <a
-                href="/terms"
-                className="underline-offset-2 hover:text-[#191817] hover:underline"
-              >
-                이용약관
-              </a>
-              <span className="text-[#45423A]">·</span>
-              <a
-                href="/privacy"
-                className="font-semibold text-[#45423A] underline-offset-2 hover:text-[#191817] hover:underline"
-              >
-                개인정보처리방침
-              </a>
-              <span className="text-[#45423A]">·</span>
-              <a
-                href="https://pepper-hyssop-169.notion.site/PainPick-KR-436baf2da3bc80459ae3f15f00d58047"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#A03A17] underline-offset-2 hover:text-[#A03A17] hover:underline"
-              >
-                환불규정
-              </a>
-            </div>
+            <a
+              href="https://buymeacoffee.com/keeptrackstudio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 flex items-center justify-center gap-1.5 rounded-md border border-[#E4E1D8] bg-[#FAF9F6] px-3 py-2 text-[11px] font-bold text-[#A03A17] transition hover:border-[#A03A17] hover:bg-[#FBF3EE]"
+            >
+              ☕ 커피 후원 <span aria-hidden>↗</span>
+              <span className="sr-only">(새 창)</span>
+            </a>
           </div>
         </aside>
 
@@ -1154,18 +1139,6 @@ export default function Home() {
                 ))}
               </ul>
             </section>
-
-            <div className="mb-6 flex justify-center sm:justify-start">
-              <a
-                href="https://buymeacoffee.com/keeptrackstudio"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4C9A8] bg-[#FBF3E4] px-3.5 py-1.5 text-xs font-bold text-[#8A5A1F] transition hover:border-[#C99A5B] hover:bg-[#F7E8D0] hover:text-[#6E4514]"
-              >
-                ☕ 커피 한 잔 후원하기 <span aria-hidden>↗</span>
-                <span className="sr-only">(새 창)</span>
-              </a>
-            </div>
 
             <div className="flex flex-col items-center justify-between gap-2 text-xs text-[#767264] sm:flex-row">
               <div>
