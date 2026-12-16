@@ -22,12 +22,7 @@ export default async function BlogListPage() {
     .order('published_at', { ascending: false });
 
   return (
-    <main className="max-w-4xl mx-auto px-4 py-12">
-      <div className="mb-6">
-        <Link href="/" className="text-sm text-gray-500 hover:text-gray-800">
-          ← PainPick 홈으로
-        </Link>
-      </div>
+    <main className="max-w-4xl mx-auto px-4 py-10">
 
       <header className="mb-10 border-b pb-6">
         <span className="text-sm font-semibold text-blue-600">PAINPICK INSIGHTS</span>

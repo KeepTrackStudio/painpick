@@ -1,7 +1,7 @@
 export const AFFILIATE_ADS = {
   sidebarMain: {
     partnerName: 'Make',
-    badge: 'PARTNER · 1인 개발 자동화',
+    badge: '광고 · Make 파트너',
     title: '아이디어 발굴 후 데이터 수집·노션 정리는 노코드로 자동화하세요',
     description:
       'Make로 웹훅, 크롤링, 슬랙 알림, DB 적재 워크플로우를 코딩 없이 5분 만에 연결할 수 있습니다.',
@@ -18,7 +18,7 @@ export const AFFILIATE_ADS = {
   // 피드 중간(4번째 카드 위치)에 자연스럽게 섞이는 네이티브 추천 카드
   feedNative: {
     partnerName: 'Make',
-    categoryBadge: '빌더 추천 스택',
+    categoryBadge: '광고 · 빌더 추천 스택',
     tag: '#노코드자동화',
     title: '“크롤링·결제 알림·DB 정리를 백엔드 서버 없이 자동화하고 싶어요”',
     description:
@@ -28,7 +28,7 @@ export const AFFILIATE_ADS = {
   },
   bottom: {
     partnerName: 'Dub',
-    badge: 'PARTNER · 런칭 스택',
+    badge: '광고 · Dub 파트너',
     title: 'SaaS 출시 후 유입 경로와 전환율 정밀 추적하기',
     description:
       '복잡한 분석 툴 없이 Dub으로 커스텀 단축 링크를 만들고 어디서 초기 유저가 유입되는지 실시간으로 확인해 보세요.',

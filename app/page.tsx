@@ -10,6 +10,7 @@ import {
   CATEGORIES,
   buildKeywordStats,
   clusterPainPoints,
+  dedupePainPoints,
 } from '@/utils/clustering';
 import { trackAdClick } from '@/utils/tracking';
 import {
@@ -25,6 +26,8 @@ import AdminStatsModal from '@/components/AdminStatsModal';
 import PricingModal from '@/components/PricingModal';
 
 const ADMIN_EMAIL = 'oyc2902@gmail.com';
+// 한 번에 렌더링하는 그룹 수. 나머지는 '더 보기'로 이어서 본다.
+const PAGE_SIZE = 24;
 const BOOKMARK_STORAGE_KEY = 'painpick_bookmarks_v1';
 
 export default function Home() {
@@ -49,6 +52,7 @@ export default function Home() {
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [visibleState, setVisibleState] = useState({ key: '', count: PAGE_SIZE });
 
   const isAdmin = user?.email === ADMIN_EMAIL;
 
@@ -253,7 +257,11 @@ export default function Home() {
     }
   };
 
-  const clusteredItems = useMemo(() => clusterPainPoints(items), [items]);
+  const uniqueItems = useMemo(() => dedupePainPoints(items), [items]);
+  const clusteredItems = useMemo(
+    () => clusterPainPoints(uniqueItems),
+    [uniqueItems]
+  );
   const top3GoldenItems = useMemo(
     () => clusteredItems.slice(0, 3),
     [clusteredItems]
@@ -262,7 +270,7 @@ export default function Home() {
     () => clusteredItems.filter((item) => item.hasPaidIntentInCluster).length,
     [clusteredItems]
   );
-  const keywordStats = useMemo(() => buildKeywordStats(items), [items]);
+  const keywordStats = useMemo(() => buildKeywordStats(uniqueItems), [uniqueItems]);
 
   const filteredClusters = clusteredItems.filter((item) => {
     const raw = (item.keyword || '기타').trim();
@@ -306,6 +314,35 @@ export default function Home() {
     () => filteredClusters.reduce((acc, cur) => acc + cur.clusterCount, 0),
     [filteredClusters]
   );
+
+  // 검색/필터가 걸린 상태에서는 전체 기준 TOP 3가 결과와 섞여 보이지 않게 숨긴다.
+  const isFiltering =
+    searchQuery.trim() !== '' ||
+    selectedCategory !== '전체' ||
+    selectedKeyword !== null ||
+    onlyPaidIntent ||
+    onlyBookmarked;
+
+  const filterKey = [
+    searchQuery,
+    selectedCategory,
+    selectedKeyword ?? '',
+    onlyPaidIntent,
+    onlyBookmarked,
+    viewMode,
+  ].join('|');
+  const visibleCount =
+    visibleState.key === filterKey ? visibleState.count : PAGE_SIZE;
+  const visibleClusters = filteredClusters.slice(0, visibleCount);
+  const remainingCount = filteredClusters.length - visibleClusters.length;
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('전체');
+    setSelectedKeyword(null);
+    setOnlyPaidIntent(false);
+    setOnlyBookmarked(false);
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -434,7 +471,7 @@ export default function Home() {
       <TopicAnalyticsDrawer
         isOpen={isAnalyticsOpen}
         onClose={() => setIsAnalyticsOpen(false)}
-        totalItemsCount={items.length}
+        totalItemsCount={uniqueItems.length}
         keywordStats={keywordStats}
         selectedKeyword={selectedKeyword}
         onSelectKeyword={setSelectedKeyword}
@@ -564,7 +601,7 @@ export default function Home() {
               )}
             </div>
 
-            {searchQuery.trim() !== '' && (
+            {!loading && searchQuery.trim() !== '' && (
               <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-950/30 px-3 py-2 text-xs">
                 <span className="font-bold text-indigo-300">
                   ‘{searchQuery}’ {filteredClusters.length}개 그룹
@@ -623,7 +660,7 @@ export default function Home() {
                       : 'bg-amber-500/20 text-amber-300'
                   }`}
                 >
-                  {paidIntentTotalCount}
+                  {loading ? '…' : paidIntentTotalCount}
                 </span>
               </button>
 
@@ -650,7 +687,7 @@ export default function Home() {
           </section>
 
           {/* 🏆 AI 추천 TOP 3: 전체 높이 약 15% 축소 + TOP 1 강조 유지 */}
-          {!loading && top3GoldenItems.length > 0 && (
+          {!loading && !isFiltering && top3GoldenItems.length > 0 && (
             <section className="mb-5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-indigo-500/10 p-3.5 sm:p-4">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -781,12 +818,16 @@ export default function Home() {
           {/* 활성 필터 & 뷰 전환 (상단 여백 축소로 첫 화면 문제 카드 바로 노출) */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 sm:text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span>
-                총 <span className="font-bold text-indigo-400">{filteredClusters.length}</span>개 핵심 문제 그룹
-                <span className="ml-1 text-xs text-slate-500">
-                  (원문 {items.length}건 압축)
+              {loading ? (
+                <span aria-live="polite">핵심 문제 그룹을 불러오는 중...</span>
+              ) : (
+                <span>
+                  총 <span className="font-bold text-indigo-400">{filteredClusters.length}</span>개 핵심 문제 그룹
+                  <span className="ml-1 text-xs text-slate-500">
+                    (원문 {uniqueItems.length}건 압축)
+                  </span>
                 </span>
-              </span>
+              )}
               {onlyBookmarked && (
                 <button
                   onClick={() => setOnlyBookmarked(false)}
@@ -853,17 +894,40 @@ export default function Home() {
 
           {/* 실제 문제 카드 피드 */}
           {loading ? (
-            <div className="py-20 text-center text-slate-400">데이터를 분석 및 클러스터링 중...</div>
-          ) : filteredClusters.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 py-20 text-center">
-              <p className="text-slate-400">조건에 맞는 페인 포인트가 없습니다.</p>
-              <p className="mt-1 text-xs text-slate-500">
-                필터를 해제하거나 &apos;+ 새로 수집&apos;을 눌러보세요.
+            <div aria-busy="true" aria-label="데이터를 분석 및 클러스터링 중">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+                  >
+                    <div className="mb-3 h-5 w-24 rounded-md bg-slate-800" />
+                    <div className="mb-2 h-4 w-full rounded bg-slate-800" />
+                    <div className="mb-4 h-4 w-2/3 rounded bg-slate-800" />
+                    <div className="h-16 rounded-xl bg-slate-800/70" />
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-center text-xs text-slate-500">
+                데이터를 분석 및 클러스터링 중...
               </p>
+            </div>
+          ) : filteredClusters.length === 0 ? (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 px-4 py-20 text-center">
+              <p className="text-slate-300">조건에 맞는 페인 포인트가 없습니다.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                검색어를 바꾸거나 아래 버튼으로 검색·필터를 초기화해 보세요.
+              </p>
+              <button
+                onClick={resetFilters}
+                className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-indigo-500"
+              >
+                검색·필터 초기화
+              </button>
             </div>
           ) : viewMode === 'compact' ? (
             <div className="space-y-2.5">
-              {filteredClusters.map((item) => {
+              {visibleClusters.map((item) => {
                 const isCopied = copiedId === item.id;
                 const isBookmarked = bookmarkedIds.includes(item.id);
                 return (
@@ -934,7 +998,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredClusters.map((item, idx) => (
+              {visibleClusters.map((item, idx) => (
                 <Fragment key={item.id}>
                   <PainPointCard
                     item={item}
@@ -962,8 +1026,8 @@ export default function Home() {
                               {AFFILIATE_ADS.feedNative.tag}
                             </span>
                           </div>
-                          <span className="text-[11px] font-semibold text-indigo-400">
-                            SPONSORED
+                          <span className="rounded bg-amber-500/20 px-2 py-1 text-[11px] font-bold text-amber-300">
+                            광고 · SPONSORED
                           </span>
                         </div>
 
@@ -1002,6 +1066,36 @@ export default function Home() {
                   )}
                 </Fragment>
               ))}
+            </div>
+          )}
+
+          {!loading && filteredClusters.length > PAGE_SIZE && (
+            <div className="mt-6 flex flex-col items-center gap-2">
+              <p className="text-xs text-slate-500">
+                {visibleClusters.length} / {filteredClusters.length}개 그룹 표시 중
+              </p>
+              {remainingCount > 0 ? (
+                <button
+                  onClick={() =>
+                    setVisibleState({
+                      key: filterKey,
+                      count: visibleCount + PAGE_SIZE,
+                    })
+                  }
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-2.5 text-sm font-bold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+                >
+                  더 보기 ({remainingCount}개 남음)
+                </button>
+              ) : (
+                <button
+                  onClick={() =>
+                    setVisibleState({ key: filterKey, count: PAGE_SIZE })
+                  }
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-2.5 text-sm font-bold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+                >
+                  처음 {PAGE_SIZE}개만 보기
+                </button>
+              )}
             </div>
           )}
 

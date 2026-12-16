@@ -122,10 +122,12 @@ export default function PricingModal({
 
               <ul className="mt-4 space-y-2 border-t border-slate-800 pt-4 text-xs text-slate-300">
                 <li>✓ 실시간 페인포인트 피드 열람</li>
-                <li>✓ 카테고리 &amp; 토픽 점유율 분석</li>
-                <li>✓ 클라우드 찜하기 동기화</li>
+                <li>✓ 카테고리·토픽·유료의향 필터</li>
+                <li>✓ 찜하기 (Google 로그인 시 기기 간 동기화)</li>
                 <li className="text-slate-500">✕ 매일 아침 TOP 3 뉴스레터 미제공</li>
-                <li className="text-slate-500">✕ AI MVP 프롬프트 일일 3회 제한</li>
+                <li className="text-slate-500">
+                  AI 고퀄리티 프롬프트 하루 3회 (이후 기본 프롬프트)
+                </li>
               </ul>
             </div>
 
@@ -164,8 +166,9 @@ export default function PricingModal({
                 <li>
                   <strong className="text-emerald-300">✓ AI MVP 개발 프롬프트</strong> 무제한 복사
                 </li>
-                <li>✓ 유료 결제 의향 필터 &amp; 전체 데이터 무제한</li>
-                <li>✓ 신규 자동화 템플릿 우선 제공</li>
+                <li className="text-slate-400">
+                  검색·필터·찜하기는 Free 플랜에서도 동일하게 이용할 수 있습니다.
+                </li>
               </ul>
             </div>
 
