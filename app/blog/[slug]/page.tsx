@@ -48,7 +48,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
   const formattedContent = post.content_md ? post.content_md.replace(/\\n/g, '\n') : '';
 
   return (
-    <article className="max-w-3xl mx-auto px-4 py-12">
+    <article className="max-w-3xl mx-auto px-4 py-10">
       <Link href="/blog" className="text-sm text-gray-500 hover:text-gray-800">
         ← 전체 인사이트 목록으로
       </Link>

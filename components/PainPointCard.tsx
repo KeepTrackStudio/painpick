@@ -121,6 +121,9 @@ export default function PainPointCard({
         {/* 프롬프트 복사 직후 인라인 제휴 추천 + 클릭 트래킹 */}
         {hasCopiedOnce && (
           <div className="rounded-xl border border-indigo-500/35 bg-indigo-950/50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-300">
+            <span className="mr-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+              광고
+            </span>
             <span>⚡ {AFFILIATE_ADS.promptAction.text} </span>
             <a
               href={AFFILIATE_ADS.promptAction.url}

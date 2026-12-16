@@ -219,7 +219,12 @@ export default function PainPointDetailClient({ cluster, relatedClusters }: Prop
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>⚡ {AFFILIATE_ADS.promptAction.text}</span>
+                <span>
+                  <span className="mr-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    광고
+                  </span>
+                  ⚡ {AFFILIATE_ADS.promptAction.text}
+                </span>
                 <a
                   href={AFFILIATE_ADS.promptAction.url}
                   target="_blank"
