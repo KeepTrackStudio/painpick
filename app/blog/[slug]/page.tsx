@@ -92,7 +92,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
       </div>
 
       {/* 하단 PainPick 자연 유입 CTA 배너 */}
-      <div className="mt-14 p-6 rounded-lg text-[#191817]">
+      <div className="mt-14 p-6 rounded-lg bg-[#191817] text-white">
         <p className="text-xs font-semibold uppercase tracking-wider text-[#E3C2B0]">
           PainPick Market Data
         </p>
